@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_controller.dart';
+import '../../core/assets/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/asset_placeholder.dart';
+import '../../core/widgets/app_page_header.dart';
+import '../../core/widgets/app_status_pill.dart';
+import '../../core/widgets/mascot_image.dart';
 import '../../core/widgets/responsive_content.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -27,30 +30,26 @@ class HomeScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '影光灵宠',
-                        style: Theme.of(context).textTheme.headlineMedium,
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '以乐养心 · 以光伴学',
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                    ],
-                  ),
-                ),
-                _StatusBadge(
-                  connected: controller.connected,
-                  realtimeConnected: controller.realtimeConnected,
-                  reconnecting: controller.realtimeReconnecting,
-                ),
-              ],
+            AppPageHeader(
+              title: '影光灵宠',
+              subtitle: '以乐养心 · 以光伴学',
+              trailing: AppStatusPill(
+                icon: !controller.connected
+                    ? Icons.visibility_outlined
+                    : controller.realtimeConnected
+                    ? Icons.check_circle_rounded
+                    : controller.realtimeReconnecting
+                    ? Icons.sync_rounded
+                    : Icons.lan_outlined,
+                label: !controller.connected
+                    ? '界面预览'
+                    : controller.realtimeConnected
+                    ? '设备在线'
+                    : controller.realtimeReconnecting
+                    ? '实时重连中'
+                    : '设备已连接',
+                active: controller.connected,
+              ),
             ),
             const SizedBox(height: 18),
             LayoutBuilder(
@@ -78,8 +77,19 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             if (controller.previewMode)
-              AppCard(
-                color: AppColors.jadeMist.withValues(alpha: .85),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: AppColors.jadeMist.withValues(alpha: .68),
+                  border: const Border(
+                    left: BorderSide(color: AppColors.jade, width: 3),
+                    top: BorderSide(color: AppColors.outline),
+                    bottom: BorderSide(color: AppColors.outline),
+                  ),
+                ),
                 child: const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -105,43 +115,54 @@ class _HeroVisual extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final mascot = _mascotFor(controller);
+    final greeting = switch (controller.playbackStatus) {
+      PlaybackStatus.playing => '正在陪你练习',
+      PlaybackStatus.paused => '稍作休息，再继续',
+      PlaybackStatus.stopped => '晨安，知音',
+    };
     return SizedBox(
       height: 284,
       child: Stack(
         fit: StackFit.expand,
         children: [
-          const AssetPlaceholder(
-            type: AssetPlaceholderType.background,
-            aspectRatio: 1.35,
-            label: '首页主视觉占位',
-          ),
-          Align(
-            alignment: const Alignment(0, .30),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 180),
-              child: const AssetPlaceholder(
-                type: AssetPlaceholderType.mascot,
-                label: '品牌角色占位',
-              ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 34, 12, 5),
+            child: MascotImage(
+              assetPath: mascot,
+              semanticLabel: '影光灵宠蓝猫当前状态',
+              alignment: Alignment.bottomCenter,
             ),
           ),
           Positioned(
-            left: 16,
-            top: 16,
-            child: DecoratedBox(
+            left: 4,
+            top: 14,
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
               decoration: BoxDecoration(
-                color: AppColors.paperElevated.withValues(alpha: .9),
-                borderRadius: BorderRadius.circular(99),
+                color: AppColors.paperElevated.withValues(alpha: .72),
+                border: const Border(
+                  left: BorderSide(color: AppColors.gold, width: 3),
+                ),
               ),
-              child: const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-                child: Text('晨安，知音'),
-              ),
+              child: Text(greeting),
             ),
           ),
         ],
       ),
     );
+  }
+
+  String _mascotFor(AppController controller) {
+    if (controller.lastError != null) return AppAssets.catSad;
+    if (controller.commandRunning) return AppAssets.catSurprised;
+    return switch (controller.playbackStatus) {
+      PlaybackStatus.playing when controller.progress >= .98 =>
+        AppAssets.catCheering,
+      PlaybackStatus.playing => AppAssets.catHappy,
+      PlaybackStatus.paused => AppAssets.catThinking,
+      PlaybackStatus.stopped => AppAssets.catIdle,
+    };
   }
 }
 
@@ -185,11 +206,37 @@ class _ScoreSummary extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(score.title, style: Theme.of(context).textTheme.headlineMedium),
-          const SizedBox(height: 6),
-          Text(
-            '${score.noteCount} 个音符  ·  $durationLabel  ·  ${controller.speed}×',
+          const SizedBox(height: 12),
+          IntrinsicHeight(
+            child: Row(
+              children: [
+                Expanded(
+                  child: _SummaryMetric(
+                    icon: Icons.graphic_eq_rounded,
+                    value: '${score.noteCount}',
+                    label: '音符',
+                  ),
+                ),
+                const VerticalDivider(width: 16),
+                Expanded(
+                  child: _SummaryMetric(
+                    icon: Icons.schedule_rounded,
+                    value: durationLabel,
+                    label: '时长',
+                  ),
+                ),
+                const VerticalDivider(width: 16),
+                Expanded(
+                  child: _SummaryMetric(
+                    icon: Icons.speed_rounded,
+                    value: '${controller.speed}×',
+                    label: '速度',
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 22),
+          const SizedBox(height: 18),
           LinearProgressIndicator(
             value: controller.progress,
             minHeight: 7,
@@ -227,50 +274,49 @@ class _ScoreSummary extends StatelessWidget {
   }
 }
 
-class _StatusBadge extends StatelessWidget {
-  const _StatusBadge({
-    required this.connected,
-    required this.realtimeConnected,
-    required this.reconnecting,
+class _SummaryMetric extends StatelessWidget {
+  const _SummaryMetric({
+    required this.icon,
+    required this.value,
+    required this.label,
   });
 
-  final bool connected;
-  final bool realtimeConnected;
-  final bool reconnecting;
+  final IconData icon;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: connected ? AppColors.jadeMist : AppColors.paperDeep,
-        borderRadius: BorderRadius.circular(99),
-        border: Border.all(
-          color: connected ? AppColors.jadeSoft : AppColors.outline,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              connected ? Icons.check_circle : Icons.visibility_outlined,
-              size: 15,
-              color: connected ? AppColors.jade : AppColors.inkSoft,
-            ),
-            const SizedBox(width: 5),
-            Text(
-              !connected
-                  ? '界面预览'
-                  : realtimeConnected
-                  ? '设备在线'
-                  : reconnecting
-                  ? '实时重连中'
-                  : '设备已连接',
-              style: const TextStyle(fontSize: 12),
-            ),
-          ],
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
+      child: Column(
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 15, color: AppColors.jade),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 2),
+          Text(
+            label,
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontSize: 11),
+          ),
+        ],
       ),
     );
   }

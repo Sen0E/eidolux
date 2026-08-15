@@ -5,23 +5,69 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
 class AppBackground extends StatelessWidget {
-  const AppBackground({super.key, required this.child});
+  const AppBackground({
+    super.key,
+    required this.child,
+    this.assetPath,
+    this.imageAlignment = Alignment.topCenter,
+  });
 
   final Widget child;
+  final String? assetPath;
+  final Alignment imageAlignment;
 
   @override
   Widget build(BuildContext context) {
-    return ColoredBox(
-      color: AppColors.paper,
-      child: Stack(
-        fit: StackFit.expand,
-        children: [
-          const IgnorePointer(
-            child: CustomPaint(painter: _InkLandscapePainter()),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dpr = MediaQuery.devicePixelRatioOf(context);
+        final decodedWidth = (constraints.maxWidth * dpr).round().clamp(
+          360,
+          1024,
+        );
+        return ColoredBox(
+          color: AppColors.paper,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              if (assetPath case final path?)
+                IgnorePointer(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 360),
+                    layoutBuilder: (currentChild, previousChildren) => Stack(
+                      fit: StackFit.expand,
+                      children: [...previousChildren, ?currentChild],
+                    ),
+                    child: SizedBox.expand(
+                      key: ValueKey('sceneBackground:$path'),
+                      child: Image.asset(
+                        path,
+                        width: double.infinity,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        alignment: imageAlignment,
+                        filterQuality: FilterQuality.medium,
+                        cacheWidth: decodedWidth,
+                        gaplessPlayback: true,
+                        excludeFromSemantics: true,
+                      ),
+                    ),
+                  ),
+                )
+              else
+                const IgnorePointer(
+                  child: CustomPaint(painter: _InkLandscapePainter()),
+                ),
+              IgnorePointer(
+                child: ColoredBox(
+                  color: AppColors.paper.withValues(alpha: .12),
+                ),
+              ),
+              child,
+            ],
           ),
-          child,
-        ],
-      ),
+        );
+      },
     );
   }
 }

@@ -1,9 +1,12 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../app/app_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/asset_placeholder.dart';
+import '../../core/widgets/app_page_header.dart';
+import '../../core/widgets/app_status_pill.dart';
 import '../../core/widgets/responsive_content.dart';
 
 class ScoresScreen extends StatefulWidget {
@@ -38,37 +41,44 @@ class _ScoresScreenState extends State<ScoresScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  '曲库',
-                  style: Theme.of(context).textTheme.headlineMedium,
+          AppPageHeader(
+            title: '曲库',
+            subtitle: '选择乐谱，开始一段专注练习',
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AppStatusPill(
+                  icon: Icons.queue_music_rounded,
+                  label: '${widget.controller.scores.length} 首',
                 ),
-              ),
-              IconButton.filledTonal(
-                tooltip: '刷新曲库',
-                onPressed: widget.controller.refreshing
-                    ? null
-                    : () async {
-                        await widget.controller.refresh();
-                        if (!context.mounted) return;
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              widget.controller.connected
-                                  ? '曲库已从设备刷新'
-                                  : '界面预览模式下无需刷新',
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                  tooltip: '刷新曲库',
+                  onPressed: widget.controller.refreshing
+                      ? null
+                      : () async {
+                          await widget.controller.refresh();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                widget.controller.connected
+                                    ? '曲库已从设备刷新'
+                                    : '界面预览模式下无需刷新',
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                icon: const Icon(Icons.refresh_rounded),
-              ),
-            ],
+                          );
+                        },
+                  icon: widget.controller.refreshing
+                      ? const SizedBox.square(
+                          dimension: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: 4),
-          Text('选择乐谱，开始一段专注练习', style: Theme.of(context).textTheme.bodyMedium),
           const SizedBox(height: 16),
           TextField(
             controller: _searchController,
@@ -113,16 +123,17 @@ class _ScoresScreenState extends State<ScoresScreen> {
             )
           else
             Expanded(
-              child: ListView.builder(
-                key: const Key('scoreList'),
-                itemCount: scores.length,
-                itemBuilder: (context, index) {
-                  final score = scores[index];
-                  return Padding(
-                    padding: EdgeInsets.only(
-                      bottom: index == scores.length - 1 ? 0 : 12,
-                    ),
-                    child: _ScoreTile(
+              child: AppCard(
+                padding: EdgeInsets.zero,
+                child: ListView.separated(
+                  key: const Key('scoreList'),
+                  itemCount: scores.length,
+                  separatorBuilder: (context, index) =>
+                      const Divider(indent: 76, endIndent: 10, height: 1),
+                  itemBuilder: (context, index) {
+                    final score = scores[index];
+                    return _ScoreTile(
+                      sequence: index + 1,
                       score: score,
                       duration: _duration(score.duration),
                       selected: score.id == widget.controller.selectedScore.id,
@@ -132,9 +143,9 @@ class _ScoresScreenState extends State<ScoresScreen> {
                       onSelect: () => _showDetails(score),
                       onPlay: () =>
                           widget.controller.selectScore(score, play: true),
-                    ),
-                  );
-                },
+                    );
+                  },
+                ),
               ),
             ),
         ],
@@ -188,6 +199,7 @@ class _ScoresScreenState extends State<ScoresScreen> {
 
 class _ScoreTile extends StatelessWidget {
   const _ScoreTile({
+    required this.sequence,
     required this.score,
     required this.duration,
     required this.selected,
@@ -196,6 +208,7 @@ class _ScoreTile extends StatelessWidget {
     required this.onPlay,
   });
 
+  final int sequence;
   final ScoreSummary score;
   final String duration;
   final bool selected;
@@ -205,71 +218,156 @@ class _ScoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      color: selected ? AppColors.jadeMist.withValues(alpha: .75) : null,
-      padding: const EdgeInsets.all(10),
+    return Material(
+      color: selected
+          ? AppColors.jadeMist.withValues(alpha: .58)
+          : Colors.transparent,
       child: InkWell(
         onTap: onSelect,
-        borderRadius: BorderRadius.circular(12),
-        child: Row(
-          children: [
-            const SizedBox(
-              width: 70,
-              child: AssetPlaceholder(
-                type: AssetPlaceholderType.cover,
-                label: '封面',
+        child: Padding(
+          padding: const EdgeInsets.all(10),
+          child: Row(
+            children: [
+              _ScoreIdentity(
+                sequence: sequence,
+                noteCount: score.noteCount,
+                selected: selected,
               ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          score.title,
-                          style: Theme.of(context).textTheme.titleMedium,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            score.title,
+                            style: Theme.of(context).textTheme.titleMedium,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                      if (selected) ...[
-                        const SizedBox(width: 6),
-                        const Icon(
-                          Icons.check_circle,
-                          size: 17,
-                          color: AppColors.jade,
-                        ),
+                        if (selected) ...[
+                          const SizedBox(width: 6),
+                          const Icon(
+                            Icons.check_circle,
+                            size: 17,
+                            color: AppColors.jade,
+                          ),
+                        ],
                       ],
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    '$duration · ${score.noteCount} 个音符',
-                    style: Theme.of(context).textTheme.bodyMedium,
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    sourceLabel,
-                    style: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.copyWith(fontSize: 12),
-                  ),
-                ],
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      '$duration · ${score.noteCount} 个音符',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      sourceLabel,
+                      style: Theme.of(
+                        context,
+                      ).textTheme.bodyMedium?.copyWith(fontSize: 12),
+                    ),
+                  ],
+                ),
               ),
-            ),
-            IconButton.filledTonal(
-              tooltip: '选择并播放${score.title}',
-              onPressed: onPlay,
-              icon: const Icon(Icons.play_arrow_rounded),
-            ),
-          ],
+              IconButton.filledTonal(
+                tooltip: '选择并播放${score.title}',
+                onPressed: onPlay,
+                icon: const Icon(Icons.play_arrow_rounded),
+              ),
+            ],
+          ),
         ),
       ),
     );
   }
+}
+
+class _ScoreIdentity extends StatelessWidget {
+  const _ScoreIdentity({
+    required this.sequence,
+    required this.noteCount,
+    required this.selected,
+  });
+
+  final int sequence;
+  final int noteCount;
+  final bool selected;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = selected ? AppColors.jade : AppColors.inkSoft;
+    return SizedBox(
+      key: ValueKey('scoreIdentity-$sequence'),
+      width: 54,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            sequence.toString().padLeft(2, '0'),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: color,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 1.8,
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            width: 46,
+            height: 13,
+            child: CustomPaint(
+              painter: _RhythmMarkPainter(
+                seed: noteCount,
+                color: color.withValues(alpha: .72),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RhythmMarkPainter extends CustomPainter {
+  const _RhythmMarkPainter({required this.seed, required this.color});
+
+  final int seed;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final staffPaint = Paint()
+      ..color = color.withValues(alpha: .24)
+      ..strokeWidth = .7;
+    for (var line = 0; line < 3; line++) {
+      final y = size.height * (.25 + line * .25);
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), staffPaint);
+    }
+
+    final notePaint = Paint()..color = color;
+    for (var index = 0; index < 4; index++) {
+      final x = size.width * (.12 + index * .25);
+      final level = (seed + index * 3) % 3;
+      final y = size.height * (.25 + level * .25);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset(x, y), width: 4.2, height: 3.2),
+        notePaint,
+      );
+      canvas.drawLine(
+        Offset(x + 1.8, y),
+        Offset(x + 1.8, math.max(1, y - 5)),
+        notePaint..strokeWidth = 1,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _RhythmMarkPainter oldDelegate) =>
+      oldDelegate.seed != seed || oldDelegate.color != color;
 }
 
 class _TimelinePainter extends CustomPainter {

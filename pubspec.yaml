@@ -62,6 +62,12 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/optimized/backgrounds/
+    - assets/蓝猫/
+    - assets/导航栏/选中/
+    - assets/导航栏/未选中/
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

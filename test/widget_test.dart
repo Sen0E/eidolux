@@ -1,5 +1,6 @@
 import 'package:eidolux/app/app.dart';
 import 'package:eidolux/app/app_controller.dart';
+import 'package:eidolux/ui/core/assets/app_assets.dart';
 import 'package:eidolux/ui/core/widgets/drum_layout_canvas.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -26,6 +27,32 @@ void main() {
     expect(find.text('连接设备'), findsWidgets);
     expect(find.byKey(const Key('endpointField')), findsOneWidget);
     expect(find.byKey(const Key('previewButton')), findsOneWidget);
+    expect(
+      find.byKey(
+        const ValueKey('sceneBackground:${AppAssets.connectionBackground}'),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      tester.getSize(
+        find.byKey(
+          const ValueKey('sceneBackground:${AppAssets.connectionBackground}'),
+        ),
+      ),
+      const Size(390, 844),
+    );
+    expect(
+      find.byKey(const ValueKey('mascot:${AppAssets.catIdle}')),
+      findsOneWidget,
+    );
+
+    await tester.enterText(find.byKey(const Key('endpointField')), '');
+    await tester.tap(find.byKey(const Key('connectButton')));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('mascot:${AppAssets.catSad}')),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byKey(const Key('previewButton')));
     await tester.pumpAndSettle();
@@ -41,16 +68,43 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigationIcon:0:true')), findsOneWidget);
+    expect(
+      find.byKey(const ValueKey('sceneBackground:${AppAssets.homeBackground}')),
+      findsOneWidget,
+    );
+    expect(
+      tester.getSize(
+        find.byKey(
+          const ValueKey('sceneBackground:${AppAssets.homeBackground}'),
+        ),
+      ),
+      const Size(390, 844),
+    );
     await tester.tap(find.byKey(const Key('navScores')));
     await tester.pumpAndSettle();
     expect(find.byKey(const Key('scoreList')), findsOneWidget);
+    expect(find.byKey(const ValueKey('navigationIcon:1:true')), findsOneWidget);
+    expect(
+      find.byKey(
+        const ValueKey('sceneBackground:${AppAssets.scoresBackground}'),
+      ),
+      findsOneWidget,
+    );
 
     await tester.tap(find.byTooltip('选择并播放青花瓷'));
     await tester.pumpAndSettle();
 
-    expect(find.text('练习中'), findsOneWidget);
+    expect(find.byKey(const Key('practicePageHeader')), findsOneWidget);
     expect(find.text('15 音空灵鼓'), findsOneWidget);
     expect(find.byKey(const Key('playPauseButton')), findsOneWidget);
+    final playButtonRect = tester.getRect(
+      find.byKey(const Key('playPauseButton')),
+    );
+    final practiceNavigationTop = tester
+        .getRect(find.byType(NavigationBar))
+        .top;
+    expect(playButtonRect.bottom, lessThan(practiceNavigationTop));
     final drum = tester.widget<DrumLayoutCanvas>(find.byType(DrumLayoutCanvas));
     expect(drum.pads, hasLength(15));
     expect(tester.takeException(), isNull);
@@ -102,8 +156,17 @@ void main() {
 
     expect(find.byType(NavigationRail), findsOneWidget);
     expect(find.byType(NavigationBar), findsNothing);
+    final wideBackground = find.byKey(
+      const ValueKey('sceneBackground:${AppAssets.homeBackground}'),
+    );
+    expect(tester.getSize(wideBackground), const Size(760, 960));
+    final wideBackgroundImage = find.descendant(
+      of: wideBackground,
+      matching: find.byType(Image),
+    );
+    expect(tester.widget<Image>(wideBackgroundImage).fit, BoxFit.cover);
 
-    await tester.tap(find.byIcon(Icons.tune_outlined));
+    await tester.tap(find.byKey(const ValueKey('navigationIcon:4:false')));
     await tester.pumpAndSettle();
     expect(find.text('投影视觉'), findsOneWidget);
     expect(find.byKey(const Key('saveSettingsButton')), findsOneWidget);

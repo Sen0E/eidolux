@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 
 import '../../../app/app_controller.dart';
+import '../../core/assets/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_background.dart';
 import '../../core/widgets/app_card.dart';
-import '../../core/widgets/asset_placeholder.dart';
+import '../../core/widgets/app_status_pill.dart';
+import '../../core/widgets/mascot_image.dart';
 
 class ConnectionScreen extends StatefulWidget {
   const ConnectionScreen({
@@ -60,6 +62,8 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       body: AppBackground(
+        key: const Key('appVisualSurface'),
+        assetPath: AppAssets.connectionBackground,
         child: SafeArea(
           child: Center(
             child: SingleChildScrollView(
@@ -68,14 +72,28 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                 constraints: const BoxConstraints(maxWidth: 470),
                 child: Column(
                   children: [
-                    const SizedBox(
-                      width: 170,
-                      child: AssetPlaceholder(
-                        type: AssetPlaceholderType.mascot,
-                        label: '品牌角色占位',
+                    const AppStatusPill(
+                      icon: Icons.wifi_tethering_rounded,
+                      label: '局域网设备连接',
+                    ),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: 220,
+                      height: 158,
+                      child: MascotImage(
+                        assetPath: _error != null
+                            ? AppAssets.catSad
+                            : widget.controller.connecting
+                            ? AppAssets.catThinking
+                            : AppAssets.catIdle,
+                        semanticLabel: widget.controller.connecting
+                            ? '蓝猫正在连接设备'
+                            : _error != null
+                            ? '蓝猫提示连接失败'
+                            : '蓝猫等待连接设备',
                       ),
                     ),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 14),
                     Text(
                       '影光灵宠',
                       style: Theme.of(context).textTheme.displaySmall,
@@ -87,7 +105,7 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                       style: Theme.of(context).textTheme.bodyLarge,
                       textAlign: TextAlign.center,
                     ),
-                    const SizedBox(height: 28),
+                    const SizedBox(height: 22),
                     AppCard(
                       padding: const EdgeInsets.all(20),
                       child: Column(
@@ -95,9 +113,18 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                         children: [
                           Row(
                             children: [
-                              const Icon(
-                                Icons.hub_outlined,
-                                color: AppColors.jade,
+                              Container(
+                                width: 38,
+                                height: 38,
+                                decoration: BoxDecoration(
+                                  color: AppColors.jadeMist,
+                                  borderRadius: BorderRadius.circular(11),
+                                ),
+                                child: const Icon(
+                                  Icons.hub_outlined,
+                                  size: 20,
+                                  color: AppColors.jade,
+                                ),
                               ),
                               const SizedBox(width: 10),
                               Text(
@@ -122,6 +149,13 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                               errorText: _error,
                               prefixIcon: const Icon(Icons.lan_outlined),
                             ),
+                          ),
+                          const SizedBox(height: 7),
+                          Text(
+                            '支持设备 IP、IP:端口或完整 URL',
+                            style: Theme.of(
+                              context,
+                            ).textTheme.bodyMedium?.copyWith(fontSize: 12),
                           ),
                           const SizedBox(height: 14),
                           FilledButton.icon(
@@ -154,23 +188,10 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.shield_outlined,
-                          size: 16,
-                          color: AppColors.inkSoft,
-                        ),
-                        const SizedBox(width: 6),
-                        Flexible(
-                          child: Text(
-                            '仅用于可信局域网，当前服务不应暴露到公网',
-                            style: Theme.of(context).textTheme.bodyMedium,
-                            textAlign: TextAlign.center,
-                          ),
-                        ),
-                      ],
+                    const AppStatusPill(
+                      icon: Icons.shield_outlined,
+                      label: '仅限可信局域网使用',
+                      active: false,
                     ),
                   ],
                 ),

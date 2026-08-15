@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 import '../../../app/app_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page_header.dart';
+import '../../core/widgets/app_status_pill.dart';
 import '../../core/widgets/drum_layout_canvas.dart';
 import '../../core/widgets/layout_nudge_pad.dart';
 import '../../core/widgets/responsive_content.dart';
@@ -27,21 +29,17 @@ class LayoutEditorScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      '15 音鼓面布局',
-                      style: Theme.of(context).textTheme.headlineMedium,
-                    ),
-                  ),
-                  if (controller.layoutDirty)
-                    const Chip(
-                      avatar: Icon(Icons.edit_outlined, size: 17),
-                      label: Text('未保存'),
-                      side: BorderSide(color: AppColors.gold),
-                    ),
-                ],
+              AppPageHeader(
+                title: '15 音鼓面布局',
+                trailing: AppStatusPill(
+                  icon: controller.layoutDirty
+                      ? Icons.edit_outlined
+                      : Icons.cloud_done_outlined,
+                  label: controller.layoutDirty
+                      ? '未保存'
+                      : 'rev ${controller.layoutRevision}',
+                  active: !controller.layoutDirty,
+                ),
               ),
               const SizedBox(height: 10),
               if (controller.layoutConflict) ...[

@@ -15,6 +15,8 @@ class AppCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Card(
     color: color,
+    clipBehavior: Clip.antiAlias,
+    surfaceTintColor: Colors.transparent,
     child: Padding(padding: padding, child: child),
   );
 }

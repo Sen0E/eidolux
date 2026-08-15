@@ -9,6 +9,7 @@ import '../data/repositories/realtime_repository_impl.dart';
 import '../data/services/drum_next_api_service.dart';
 import '../data/services/projection_socket_service.dart';
 import '../ui/core/theme/app_colors.dart';
+import '../ui/core/assets/app_assets.dart';
 import '../ui/core/theme/app_theme.dart';
 import '../ui/core/widgets/app_background.dart';
 import '../ui/features/connection/connection_screen.dart';
@@ -123,6 +124,7 @@ class _StartupScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: AppBackground(
+        assetPath: AppAssets.connectionBackground,
         child: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,

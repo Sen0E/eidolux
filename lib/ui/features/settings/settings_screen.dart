@@ -3,6 +3,9 @@ import 'package:flutter/material.dart';
 import '../../../app/app_controller.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
+import '../../core/widgets/app_page_header.dart';
+import '../../core/widgets/app_section_header.dart';
+import '../../core/widgets/app_status_pill.dart';
 import '../../core/widgets/responsive_content.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -24,30 +27,29 @@ class SettingsScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '设置',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
-                ),
-                if (controller.settingsDirty)
-                  const Chip(
-                    avatar: Icon(Icons.edit_outlined, size: 17),
-                    label: Text('未保存'),
-                    side: BorderSide(color: AppColors.gold),
-                  ),
-              ],
+            AppPageHeader(
+              title: '设置',
+              subtitle: '管理设备连接与投影视觉',
+              trailing: AppStatusPill(
+                icon: controller.settingsDirty
+                    ? Icons.edit_outlined
+                    : Icons.check_circle_outline_rounded,
+                label: controller.settingsDirty ? '未保存' : '已同步',
+                active: !controller.settingsDirty,
+              ),
             ),
-            const SizedBox(height: 4),
-            Text('管理设备连接与投影视觉', style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 18),
             if (controller.settingsConflict) ...[
               _SettingsConflictCard(controller: controller),
               const SizedBox(height: 18),
             ],
-            _SectionTitle(icon: Icons.hub_outlined, title: '设备连接'),
+            AppSectionHeader(
+              icon: Icons.hub_outlined,
+              title: '设备连接',
+              caption: controller.connected
+                  ? '控制端与 DrumNext 服务状态'
+                  : '连接设备后使用服务端权威数据',
+            ),
             const SizedBox(height: 10),
             AppCard(
               child: Column(
@@ -91,32 +93,53 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 22),
-            const _SectionTitle(
+            const AppSectionHeader(
               icon: Icons.auto_awesome_outlined,
               title: '结束动画',
+              caption: '选择乐谱播放结束时的投影表现',
             ),
             const SizedBox(height: 10),
             AppCard(
-              child: SegmentedButton<String>(
-                segments: const [
-                  ButtonSegment(
-                    value: 'calm',
-                    icon: Icon(Icons.water_drop_outlined),
-                    label: Text('清雅'),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'calm',
+                        icon: Icon(Icons.water_drop_outlined),
+                        label: Text('清雅'),
+                      ),
+                      ButtonSegment(
+                        value: 'spectacular',
+                        icon: Icon(Icons.auto_awesome),
+                        label: Text('绚丽'),
+                      ),
+                    ],
+                    selected: {controller.endingAnimation},
+                    onSelectionChanged: (value) =>
+                        controller.setEndingAnimation(value.first),
                   ),
-                  ButtonSegment(
-                    value: 'spectacular',
-                    icon: Icon(Icons.auto_awesome),
-                    label: Text('绚丽'),
+                  const SizedBox(height: 10),
+                  AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: Text(
+                      controller.endingAnimation == 'calm'
+                          ? '清雅：以柔和水波收束画面，适合日常练习。'
+                          : '绚丽：使用更鲜明的光效庆祝完整演奏。',
+                      key: ValueKey(controller.endingAnimation),
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
                   ),
                 ],
-                selected: {controller.endingAnimation},
-                onSelectionChanged: (value) =>
-                    controller.setEndingAnimation(value.first),
               ),
             ),
             const SizedBox(height: 22),
-            const _SectionTitle(icon: Icons.tune_rounded, title: '投影视觉'),
+            const AppSectionHeader(
+              icon: Icons.radar_rounded,
+              title: '投影视觉',
+              caption: '调整音符接近鼓面时的提示环效果',
+            ),
             const SizedBox(height: 10),
             AppCard(
               padding: const EdgeInsets.symmetric(vertical: 6),
@@ -152,7 +175,20 @@ class SettingsScreen extends StatelessWidget {
                     max: 40,
                     onChanged: controller.setRingWidth,
                   ),
-                  const Divider(),
+                ],
+              ),
+            ),
+            const SizedBox(height: 22),
+            const AppSectionHeader(
+              icon: Icons.tune_rounded,
+              title: '音区比例',
+              caption: '分别调整低、中、高和中心鼓面的投影尺寸',
+            ),
+            const SizedBox(height: 10),
+            AppCard(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Column(
+                children: [
                   _SliderSetting(
                     sliderKey: const Key('lowPadScaleSlider'),
                     title: '低音鼓面倍率',
@@ -241,24 +277,6 @@ class SettingsScreen extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle({required this.icon, required this.title});
-
-  final IconData icon;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, size: 20, color: AppColors.jade),
-        const SizedBox(width: 8),
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-      ],
     );
   }
 }

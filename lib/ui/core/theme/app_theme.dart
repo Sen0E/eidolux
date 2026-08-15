@@ -55,10 +55,12 @@ abstract final class AppTheme {
       ),
       cardTheme: CardThemeData(
         margin: EdgeInsets.zero,
-        color: AppColors.paperElevated.withValues(alpha: .94),
-        elevation: 0,
+        color: AppColors.paperElevated.withValues(alpha: .76),
+        elevation: .25,
+        shadowColor: AppColors.jadeDark.withValues(alpha: .1),
+        surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadii.lg),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
           side: const BorderSide(color: AppColors.outline),
         ),
       ),
@@ -68,7 +70,7 @@ abstract final class AppTheme {
           backgroundColor: AppColors.jade,
           foregroundColor: AppColors.white,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.md),
+            borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
         ),
       ),
@@ -78,37 +80,65 @@ abstract final class AppTheme {
           foregroundColor: AppColors.jadeDark,
           side: const BorderSide(color: AppColors.outline),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppRadii.md),
+            borderRadius: BorderRadius.circular(AppRadii.sm),
           ),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: AppColors.white.withValues(alpha: .75),
+        fillColor: AppColors.white.withValues(alpha: .84),
         hintStyle: const TextStyle(color: AppColors.inkSoft),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
           vertical: 16,
         ),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
           borderSide: const BorderSide(color: AppColors.outline),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
           borderSide: const BorderSide(color: AppColors.outline),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(AppRadii.md),
+          borderRadius: BorderRadius.circular(AppRadii.sm),
           borderSide: const BorderSide(color: AppColors.jade, width: 1.5),
         ),
       ),
-      navigationBarTheme: const NavigationBarThemeData(
+      navigationBarTheme: NavigationBarThemeData(
         height: 72,
-        backgroundColor: AppColors.paperElevated,
-        indicatorColor: AppColors.jadeMist,
-        labelTextStyle: WidgetStatePropertyAll(
+        elevation: 0,
+        backgroundColor: AppColors.paperElevated.withValues(alpha: .94),
+        indicatorColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        labelTextStyle: const WidgetStatePropertyAll(
           TextStyle(fontSize: 12, color: AppColors.ink),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.paperElevated.withValues(alpha: .82),
+        selectedColor: AppColors.jadeMist,
+        side: const BorderSide(color: AppColors.outline),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(99)),
+      ),
+      sliderTheme: const SliderThemeData(
+        trackHeight: 4,
+        activeTrackColor: AppColors.jade,
+        inactiveTrackColor: AppColors.paperDeep,
+        thumbColor: AppColors.jade,
+        overlayColor: Color(0x18356B57),
+      ),
+      segmentedButtonTheme: SegmentedButtonThemeData(
+        style: ButtonStyle(
+          backgroundColor: WidgetStateProperty.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? AppColors.jadeMist
+                : AppColors.white.withValues(alpha: .42),
+          ),
+          side: const WidgetStatePropertyAll(
+            BorderSide(color: AppColors.outline),
+          ),
+          foregroundColor: const WidgetStatePropertyAll(AppColors.jadeDark),
         ),
       ),
       dividerTheme: const DividerThemeData(color: AppColors.outline, space: 1),
