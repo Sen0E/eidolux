@@ -664,10 +664,10 @@ String _mascotFor(AppController controller) {
   final paused = controller.playbackStatus == PlaybackStatus.paused;
   if (playing) {
     return controller.nextScheduledNote == null
-        ? AppAssets.catHappy
-        : AppAssets.catApplauding;
+        ? AppAssets.catOnlyHappy
+        : AppAssets.catOnlyApplauding;
   }
-  return paused ? AppAssets.catResting : AppAssets.catSurprised;
+  return paused ? AppAssets.catOnlySleeping : AppAssets.catOnlyExpecting;
 }
 
 String _mascotSemanticLabel(AppController controller) {

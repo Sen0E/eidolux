@@ -121,31 +121,83 @@ class _HeroVisual extends StatelessWidget {
       PlaybackStatus.paused => '稍作休息，再继续',
       PlaybackStatus.stopped => '晨安，知音',
     };
+    final companionMessage = switch (controller.playbackStatus) {
+      PlaybackStatus.playing =>
+        '本次已完成 ${(controller.progress * 100).round()}% · 继续保持均匀的节奏',
+      PlaybackStatus.paused => '进度已经为你保留 · 准备好后随时继续',
+      PlaybackStatus.stopped => '今天也从喜欢的旋律开始 · 蓝猫会一直陪着你',
+    };
     return SizedBox(
-      height: 284,
-      child: Stack(
-        fit: StackFit.expand,
+      height: 342,
+      child: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 34, 12, 5),
-            child: MascotImage(
-              assetPath: mascot,
-              semanticLabel: '影光灵宠蓝猫当前状态',
-              alignment: Alignment.bottomCenter,
+          Expanded(
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 34, 12, 5),
+                  child: MascotImage(
+                    assetPath: mascot,
+                    semanticLabel: '影光灵宠蓝猫当前状态',
+                    alignment: Alignment.bottomCenter,
+                  ),
+                ),
+                Positioned(
+                  left: 4,
+                  top: 14,
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
+                    decoration: BoxDecoration(
+                      color: AppColors.paperElevated.withValues(alpha: .72),
+                      border: const Border(
+                        left: BorderSide(color: AppColors.gold, width: 3),
+                      ),
+                    ),
+                    child: Text(greeting),
+                  ),
+                ),
+              ],
             ),
           ),
-          Positioned(
-            left: 4,
-            top: 14,
-            child: Container(
-              padding: const EdgeInsets.fromLTRB(10, 6, 12, 6),
-              decoration: BoxDecoration(
-                color: AppColors.paperElevated.withValues(alpha: .72),
-                border: const Border(
-                  left: BorderSide(color: AppColors.gold, width: 3),
+          Container(
+            key: const Key('homeCompanionMessage'),
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            padding: const EdgeInsets.fromLTRB(11, 9, 12, 9),
+            decoration: BoxDecoration(
+              color: AppColors.paperElevated.withValues(alpha: .78),
+              border: Border(
+                left: const BorderSide(color: AppColors.jade, width: 3),
+                top: BorderSide(color: AppColors.outline.withValues(alpha: .8)),
+                bottom: BorderSide(
+                  color: AppColors.outline.withValues(alpha: .8),
                 ),
               ),
-              child: Text(greeting),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 18,
+                  color: AppColors.gold,
+                ),
+                const SizedBox(width: 9),
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 180),
+                    child: Text(
+                      companionMessage,
+                      key: ValueKey(controller.playbackStatus),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: AppColors.jadeDark,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],

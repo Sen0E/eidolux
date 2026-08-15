@@ -25,6 +25,14 @@ void main() {
       AppAssets.catSleeping,
       AppAssets.catApplauding,
       AppAssets.catCheering,
+      AppAssets.catOnlySad,
+      AppAssets.catOnlyHappy,
+      AppAssets.catOnlyIdle,
+      AppAssets.catOnlyThinking,
+      AppAssets.catOnlySurprised,
+      AppAssets.catOnlyExpecting,
+      AppAssets.catOnlySleeping,
+      AppAssets.catOnlyApplauding,
       for (var index = 0; index < 5; index++) ...[
         AppAssets.navigationIcon(index, selected: false),
         AppAssets.navigationIcon(index, selected: true),
@@ -56,6 +64,8 @@ void main() {
     );
     expect(idleFinder, findsOneWidget);
     expect(tester.widget<Image>(idleFinder).fit, BoxFit.contain);
+    expect(find.byKey(const Key('homeCompanionMessage')), findsOneWidget);
+    expect(find.textContaining('蓝猫会一直陪着你'), findsOneWidget);
 
     await controller.togglePlayback();
     await tester.pumpAndSettle();
@@ -65,6 +75,7 @@ void main() {
     );
     expect(happyFinder, findsOneWidget);
     expect(tester.widget<Image>(happyFinder).fit, BoxFit.contain);
+    expect(find.textContaining('本次已完成'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await controller.stopPlayback();

@@ -32,11 +32,18 @@ void main() {
     expect(find.text('4 首'), findsOneWidget);
     expect(find.byKey(const ValueKey('scoreIdentity-1')), findsOneWidget);
     expect(find.byType(AssetPlaceholder), findsNothing);
+    await tester.enterText(find.byType(TextField), '不存在的乐谱');
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('mascot:${AppAssets.catOnlyThinking}')),
+      findsOneWidget,
+    );
+    expect(find.text('没有找到“不存在的乐谱”'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('navPractice')));
     await tester.pumpAndSettle();
     expect(
-      find.byKey(const ValueKey('mascot:${AppAssets.catSurprised}')),
+      find.byKey(const ValueKey('mascot:${AppAssets.catOnlyExpecting}')),
       findsOneWidget,
     );
     final playBottom = tester

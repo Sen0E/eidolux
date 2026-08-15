@@ -3,10 +3,12 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/app_controller.dart';
+import '../../core/assets/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page_header.dart';
 import '../../core/widgets/app_status_pill.dart';
+import '../../core/widgets/mascot_image.dart';
 import '../../core/widgets/responsive_content.dart';
 
 class ScoresScreen extends StatefulWidget {
@@ -107,17 +109,25 @@ class _ScoresScreenState extends State<ScoresScreen> {
           ),
           const SizedBox(height: 14),
           if (scores.isEmpty)
-            const AppCard(
-              padding: EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+            AppCard(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
               child: Column(
                 children: [
-                  Icon(
-                    Icons.music_off_outlined,
-                    size: 36,
-                    color: AppColors.jadeSoft,
+                  const SizedBox(
+                    width: 124,
+                    height: 116,
+                    child: MascotImage(
+                      assetPath: AppAssets.catOnlyThinking,
+                      semanticLabel: '蓝猫正在思考要找的乐谱',
+                    ),
                   ),
-                  SizedBox(height: 12),
-                  Text('没有匹配的乐谱'),
+                  const SizedBox(height: 8),
+                  Text(
+                    '没有找到“$_query”',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text('换个关键词试试，或清空筛选查看全部乐谱。'),
                 ],
               ),
             )

@@ -65,6 +65,7 @@ flutter:
   assets:
     - assets/optimized/backgrounds/
     - assets/蓝猫/
+    - assets/蓝猫/仅小猫/
     - assets/导航栏/选中/
     - assets/导航栏/未选中/
 

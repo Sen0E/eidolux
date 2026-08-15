@@ -18,6 +18,16 @@ abstract final class AppAssets {
   static const catApplauding = 'assets/蓝猫/小猫鼓掌.png';
   static const catCheering = 'assets/蓝猫/小猫鼓掌2.png';
 
+  // 不含场景元素的角色素材，适合嵌入页面内的状态区与操作区。
+  static const catOnlySad = 'assets/蓝猫/仅小猫/伤心.png';
+  static const catOnlyHappy = 'assets/蓝猫/仅小猫/开心.png';
+  static const catOnlyIdle = 'assets/蓝猫/仅小猫/待机.png';
+  static const catOnlyThinking = 'assets/蓝猫/仅小猫/思考.png';
+  static const catOnlySurprised = 'assets/蓝猫/仅小猫/惊讶.png';
+  static const catOnlyExpecting = 'assets/蓝猫/仅小猫/期待.png';
+  static const catOnlySleeping = 'assets/蓝猫/仅小猫/睡觉.png';
+  static const catOnlyApplauding = 'assets/蓝猫/仅小猫/鼓掌.png';
+
   static const _navigationNames = ['首页', '曲库', '练习', '陪伴', '我的'];
 
   static String backgroundForTab(int index) => switch (index) {
