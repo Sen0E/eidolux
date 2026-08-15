@@ -35,27 +35,33 @@ class LayoutNudgePad extends StatelessWidget {
         height: height,
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: AppColors.paperElevated.withValues(alpha: .48),
-            borderRadius: BorderRadius.circular(6),
-            border: const Border(
-              top: BorderSide(color: AppColors.outline),
-              bottom: BorderSide(color: AppColors.outline),
+            gradient: LinearGradient(
+              begin: Alignment.centerLeft,
+              end: Alignment.centerRight,
+              colors: [
+                AppColors.jadeDark.withValues(alpha: .94),
+                AppColors.jade.withValues(alpha: .9),
+              ],
+            ),
+            border: Border(
+              top: BorderSide(color: AppColors.gold.withValues(alpha: .64)),
+              bottom: BorderSide(color: AppColors.gold.withValues(alpha: .42)),
             ),
           ),
           child: Stack(
             alignment: Alignment.center,
             children: [
-              Container(
-                width: buttonSize * .66,
-                height: buttonSize * .66,
-                decoration: BoxDecoration(
-                  color: AppColors.jadeMist.withValues(alpha: .52),
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  Icons.control_camera_outlined,
-                  color: AppColors.jadeSoft,
-                  size: buttonSize * .4,
+              Transform.rotate(
+                angle: .785398,
+                child: Container(
+                  width: buttonSize * .42,
+                  height: buttonSize * .42,
+                  decoration: BoxDecoration(
+                    color: AppColors.gold.withValues(alpha: .72),
+                    border: Border.all(
+                      color: AppColors.white.withValues(alpha: .34),
+                    ),
+                  ),
                 ),
               ),
               Align(
@@ -169,16 +175,20 @@ class _NudgeButtonState extends State<_NudgeButton> {
             width: widget.size,
             height: widget.size,
             decoration: BoxDecoration(
-              color: _pressed ? AppColors.jade : Colors.transparent,
+              color: _pressed ? AppColors.gold : Colors.transparent,
               shape: BoxShape.circle,
               border: Border.all(
-                color: _pressed ? AppColors.jadeDark : Colors.transparent,
+                color: _pressed
+                    ? AppColors.white.withValues(alpha: .72)
+                    : Colors.transparent,
               ),
             ),
             child: Icon(
               widget.icon,
               size: widget.size * .625,
-              color: _pressed ? AppColors.white : AppColors.jade,
+              color: _pressed
+                  ? AppColors.jadeDark
+                  : AppColors.white.withValues(alpha: .9),
             ),
           ),
         ),

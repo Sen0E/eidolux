@@ -81,7 +81,9 @@ class _ScoresScreenState extends State<ScoresScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
+          _LibraryCompanion(controller: widget.controller),
+          const SizedBox(height: 12),
           TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _query = value.trim()),
@@ -221,6 +223,70 @@ class _ScoresScreenState extends State<ScoresScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _LibraryCompanion extends StatelessWidget {
+  const _LibraryCompanion({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final selected = controller.selectedScore;
+    return Container(
+      key: const Key('scoreCompanionStrip'),
+      height: 88,
+      decoration: BoxDecoration(
+        color: AppColors.paperElevated.withValues(alpha: .62),
+        border: const Border(
+          top: BorderSide(color: AppColors.outline),
+          bottom: BorderSide(color: AppColors.outline),
+          right: BorderSide(color: AppColors.gold, width: 3),
+        ),
+      ),
+      child: Row(
+        children: [
+          const SizedBox(
+            width: 94,
+            height: 86,
+            child: MascotImage(
+              assetPath: AppAssets.catOnlyExpecting,
+              semanticLabel: '蓝猫期待一起选择乐谱',
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '蓝猫的选曲角',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleMedium?.copyWith(color: AppColors.jadeDark),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '已选《${selected.title}》 · ${controller.scores.length} 首可练习',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium,
+                ),
+                Text(
+                  controller.previewMode ? '当前来自界面示例曲库' : '曲库已与设备同步',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodyMedium?.copyWith(fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+        ],
       ),
     );
   }

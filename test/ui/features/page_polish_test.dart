@@ -31,6 +31,7 @@ void main() {
     await tester.tap(find.byKey(const Key('navScores')));
     await tester.pumpAndSettle();
     expect(find.text('4 首'), findsOneWidget);
+    expect(find.byKey(const Key('scoreCompanionStrip')), findsOneWidget);
     expect(find.byKey(const Key('scoreResultsMotion')), findsOneWidget);
     expect(find.byKey(const ValueKey('scoreIdentity-1')), findsOneWidget);
     expect(find.byType(AssetPlaceholder), findsNothing);
@@ -54,12 +55,17 @@ void main() {
     final navigationTop = tester.getRect(find.byType(NavigationBar)).top;
     expect(playBottom, lessThan(navigationTop));
 
+    await tester.tap(find.byKey(const Key('navLayout')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('layoutCalibrationStage')), findsOneWidget);
+
     await tester.tap(find.byKey(const Key('navSettings')));
     await tester.pumpAndSettle();
     expect(find.text('设备连接'), findsOneWidget);
     expect(find.text('结束动画'), findsOneWidget);
     expect(find.text('投影视觉'), findsOneWidget);
     expect(find.text('音区比例'), findsOneWidget);
+    expect(find.byKey(const Key('settingsCompanionStrip')), findsOneWidget);
     expect(find.byKey(const Key('endingAnimationPreview')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

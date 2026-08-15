@@ -164,6 +164,9 @@ void main() {
     await tester.pumpAndSettle();
 
     final canvasRect = tester.getRect(find.byType(DrumLayoutCanvas));
+    final calibrationRect = tester.getRect(
+      find.byKey(const Key('layoutCalibrationStage')),
+    );
     final editorDrum = tester.widget<DrumLayoutCanvas>(
       find.byType(DrumLayoutCanvas),
     );
@@ -183,6 +186,7 @@ void main() {
     final navigationTop = tester.getRect(find.byType(NavigationBar)).top;
     final layoutWorkspace = find.byKey(const Key('layoutWorkspace'));
     expect(layoutWorkspace, findsOneWidget);
+    expect(find.byKey(const Key('layoutCalibrationStage')), findsOneWidget);
     for (final control in [
       find.byType(DrumLayoutCanvas),
       find.byKey(const Key('layoutNudgePadSurface')),
@@ -199,7 +203,11 @@ void main() {
     expect(nudgeRect.bottom, lessThan(navigationTop));
     expect(nudgeSurfaceRect.width, greaterThan(nudgeSurfaceRect.height * 1.8));
     expect(coordinatesRect.bottom, lessThan(canvasRect.top));
-    expect(nudgeSurfaceRect.top - canvasRect.bottom, lessThanOrEqualTo(2.1));
+    expect(nudgeSurfaceRect.top, greaterThanOrEqualTo(calibrationRect.bottom));
+    expect(
+      nudgeSurfaceRect.top - calibrationRect.bottom,
+      lessThanOrEqualTo(36),
+    );
     expect(sliderRect.bottom, lessThan(navigationTop));
     expect(saveRect.bottom, lessThan(navigationTop));
     expect(resetRect.bottom, lessThan(navigationTop));

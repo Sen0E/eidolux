@@ -83,7 +83,7 @@ class _LayoutWorkspace extends StatelessWidget {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        _SelectedPadBar(controller: controller, selected: selected),
+        _SelectedPadBar(selected: selected),
         const Divider(height: 1),
         Expanded(
           child: LayoutBuilder(
@@ -100,7 +100,6 @@ class _LayoutWorkspace extends StatelessWidget {
                       child: _EditTools(
                         controller: controller,
                         selected: selected,
-                        showNudgeControls: true,
                       ),
                     ),
                   ],
@@ -108,13 +107,9 @@ class _LayoutWorkspace extends StatelessWidget {
               }
               return Column(
                 children: [
-                  Expanded(child: _MobileCanvas(controller: controller)),
+                  Expanded(child: _DrumViewport(controller: controller)),
                   const Divider(height: 1),
-                  _EditTools(
-                    controller: controller,
-                    selected: selected,
-                    showNudgeControls: false,
-                  ),
+                  _MobileEditDock(controller: controller, selected: selected),
                 ],
               );
             },
@@ -126,27 +121,33 @@ class _LayoutWorkspace extends StatelessWidget {
 }
 
 class _SelectedPadBar extends StatelessWidget {
-  const _SelectedPadBar({required this.controller, required this.selected});
+  const _SelectedPadBar({required this.selected});
 
-  final AppController controller;
   final LayoutPad selected;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 7, 12, 7),
+      color: AppColors.paperElevated.withValues(alpha: .44),
       child: Row(
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 220),
             curve: Curves.easeOutCubic,
-            width: 30,
-            height: 30,
+            width: 36,
+            height: 36,
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: Color(selected.colorValue),
               shape: BoxShape.circle,
-              border: Border.all(color: AppColors.white, width: 1.5),
+              border: Border.all(color: AppColors.white, width: 2),
+              boxShadow: [
+                BoxShadow(
+                  color: Color(selected.colorValue).withValues(alpha: .24),
+                  blurRadius: 8,
+                ),
+              ],
             ),
             child: AnimatedSwitcher(
               duration: const Duration(milliseconds: 160),
@@ -163,31 +164,43 @@ class _SelectedPadBar extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 9),
+          const SizedBox(width: 10),
           Expanded(
-            child: AnimatedSwitcher(
-              key: const Key('selectedPadCoordinates'),
-              duration: const Duration(milliseconds: 170),
-              layoutBuilder: (currentChild, previousChildren) => Stack(
-                alignment: Alignment.centerLeft,
-                children: [...previousChildren, ?currentChild],
-              ),
-              child: Text(
-                '${selected.label} ${selected.octaveLabel}  ·  X ${selected.x.toStringAsFixed(3)}  ·  Y ${selected.y.toStringAsFixed(3)}',
-                key: ValueKey('selectedPadCoordinates:${selected.id}'),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: AppColors.jade,
-                  fontWeight: FontWeight.w600,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '音位 ${selected.label}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: AppColors.jadeDark,
+                    fontWeight: FontWeight.w700,
+                    height: 1.15,
+                  ),
                 ),
-              ),
+                Text(
+                  '${selected.octaveLabel} 音区',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.bodySmall?.copyWith(fontSize: 10),
+                ),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Text(
-            'rev ${controller.layoutRevision}',
-            style: Theme.of(context).textTheme.bodySmall,
+          Row(
+            key: const Key('selectedPadCoordinates'),
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _CoordinateReadout(axis: 'X', value: selected.x),
+              Container(
+                width: 1,
+                height: 30,
+                margin: const EdgeInsets.symmetric(horizontal: 9),
+                color: AppColors.outline,
+              ),
+              _CoordinateReadout(axis: 'Y', value: selected.y),
+            ],
           ),
         ],
       ),
@@ -195,70 +208,137 @@ class _SelectedPadBar extends StatelessWidget {
   }
 }
 
-class _MobileCanvas extends StatelessWidget {
-  const _MobileCanvas({required this.controller});
+class _CoordinateReadout extends StatelessWidget {
+  const _CoordinateReadout({required this.axis, required this.value});
 
-  final AppController controller;
+  final String axis;
+  final double value;
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final nudgeHeight = math.min(
-          78.0,
-          math.max(64.0, constraints.maxHeight * .16),
-        );
-        final nudgeWidth = math.min(176.0, constraints.maxWidth * .52);
-        final buttonSize = math.min(38.0, nudgeHeight * .48);
-        return Column(
-          children: [
-            Expanded(
-              child: _DrumViewport(
-                controller: controller,
-                alignment: Alignment.bottomCenter,
+    return SizedBox(
+      width: 55,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            axis,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: AppColors.gold,
+              fontWeight: FontWeight.w700,
+              fontSize: 9,
+              height: 1,
+            ),
+          ),
+          AnimatedSwitcher(
+            duration: const Duration(milliseconds: 150),
+            child: Text(
+              value.toStringAsFixed(3),
+              key: ValueKey('$axis:$value'),
+              style: const TextStyle(
+                color: AppColors.jadeDark,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
             ),
-            LayoutNudgePad(
-              width: nudgeWidth,
-              height: nudgeHeight,
-              buttonSize: buttonSize,
-              onUp: () => controller.nudgeSelectedPad(0, -.005),
-              onDown: () => controller.nudgeSelectedPad(0, .005),
-              onLeft: () => controller.nudgeSelectedPad(-.005, 0),
-              onRight: () => controller.nudgeSelectedPad(.005, 0),
-            ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
   }
 }
 
-class _DrumViewport extends StatelessWidget {
-  const _DrumViewport({
-    required this.controller,
-    this.alignment = Alignment.center,
-  });
+class _MobileEditDock extends StatelessWidget {
+  const _MobileEditDock({required this.controller, required this.selected});
 
   final AppController controller;
-  final Alignment alignment;
+  final LayoutPad selected;
 
   @override
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        final dimension = math.min(constraints.maxWidth, constraints.maxHeight);
-        return Align(
-          alignment: alignment,
-          child: SizedBox.square(
-            dimension: dimension,
-            child: DrumLayoutCanvas(
-              pads: controller.pads,
-              selectedPadId: controller.selectedPadId,
-              editable: true,
-              onPadSelected: controller.selectPad,
-              onPadMoved: controller.movePad,
+        final nudgeWidth = math.min(156.0, constraints.maxWidth * .46);
+        return Container(
+          key: const Key('layoutEditTools'),
+          padding: const EdgeInsets.fromLTRB(10, 7, 10, 9),
+          decoration: BoxDecoration(
+            color: AppColors.paperElevated.withValues(alpha: .56),
+            border: const Border(
+              top: BorderSide(color: AppColors.gold, width: 2),
             ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  SizedBox(
+                    width: nudgeWidth,
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text(
+                              '位置微调',
+                              style: Theme.of(context).textTheme.bodyMedium
+                                  ?.copyWith(
+                                    color: AppColors.jadeDark,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12,
+                                  ),
+                            ),
+                            const Spacer(),
+                            Text(
+                              '步进 .005',
+                              style: Theme.of(
+                                context,
+                              ).textTheme.bodySmall?.copyWith(fontSize: 9),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 3),
+                        LayoutNudgePad(
+                          width: nudgeWidth,
+                          height: 66,
+                          buttonSize: 32,
+                          onUp: () => controller.nudgeSelectedPad(0, -.005),
+                          onDown: () => controller.nudgeSelectedPad(0, .005),
+                          onLeft: () => controller.nudgeSelectedPad(-.005, 0),
+                          onRight: () => controller.nudgeSelectedPad(.005, 0),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Container(width: 1, height: 70, color: AppColors.outline),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _PadSizeEditor(
+                      controller: controller,
+                      selected: selected,
+                      compact: true,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 7),
+              _LayoutActions(controller: controller),
+              if (controller.layoutValidationMessage case final message?) ...[
+                const SizedBox(height: 5),
+                Text(
+                  message,
+                  style: const TextStyle(
+                    color: AppColors.cinnabar,
+                    fontSize: 11,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ],
+            ],
           ),
         );
       },
@@ -266,60 +346,171 @@ class _DrumViewport extends StatelessWidget {
   }
 }
 
+class _DrumViewport extends StatelessWidget {
+  const _DrumViewport({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final dimension = math.min(constraints.maxWidth, constraints.maxHeight);
+        final drumDimension = math.max(0.0, dimension * .96);
+        return SizedBox.expand(
+          key: const Key('layoutCalibrationStage'),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              const IgnorePointer(
+                child: CustomPaint(painter: _CalibrationGuidePainter()),
+              ),
+              Center(
+                child: SizedBox.square(
+                  dimension: drumDimension,
+                  child: DrumLayoutCanvas(
+                    pads: controller.pads,
+                    selectedPadId: controller.selectedPadId,
+                    editable: true,
+                    onPadSelected: controller.selectPad,
+                    onPadMoved: controller.movePad,
+                  ),
+                ),
+              ),
+              Positioned(
+                right: 8,
+                top: 8,
+                child: IgnorePointer(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 3,
+                    ),
+                    color: AppColors.paperElevated.withValues(alpha: .72),
+                    child: const Text(
+                      'XY 校准',
+                      style: TextStyle(
+                        color: AppColors.jadeSoft,
+                        fontSize: 9,
+                        letterSpacing: 1,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _CalibrationGuidePainter extends CustomPainter {
+  const _CalibrationGuidePainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final center = size.center(Offset.zero);
+    final guide = Paint()
+      ..color = AppColors.jade.withValues(alpha: .1)
+      ..strokeWidth = 1;
+    final accent = Paint()
+      ..color = AppColors.gold.withValues(alpha: .5)
+      ..strokeWidth = 1.2;
+
+    canvas
+      ..drawLine(Offset(8, center.dy), Offset(size.width - 8, center.dy), guide)
+      ..drawLine(
+        Offset(center.dx, 8),
+        Offset(center.dx, size.height - 8),
+        guide,
+      )
+      ..drawCircle(center, 3, accent);
+
+    for (var index = 1; index < 4; index++) {
+      final fraction = index / 4;
+      final x = size.width * fraction;
+      final y = size.height * fraction;
+      canvas
+        ..drawLine(Offset(x, center.dy - 3), Offset(x, center.dy + 3), accent)
+        ..drawLine(Offset(center.dx - 3, y), Offset(center.dx + 3, y), accent);
+    }
+
+    const inset = 8.0;
+    const length = 18.0;
+    final corners = <(Offset, double, double)>[
+      (const Offset(inset, inset), 1, 1),
+      (Offset(size.width - inset, inset), -1, 1),
+      (Offset(inset, size.height - inset), 1, -1),
+      (Offset(size.width - inset, size.height - inset), -1, -1),
+    ];
+    for (final corner in corners) {
+      canvas
+        ..drawLine(corner.$1, corner.$1 + Offset(length * corner.$2, 0), accent)
+        ..drawLine(
+          corner.$1,
+          corner.$1 + Offset(0, length * corner.$3),
+          accent,
+        );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
 class _EditTools extends StatelessWidget {
-  const _EditTools({
-    required this.controller,
-    required this.selected,
-    required this.showNudgeControls,
-  });
+  const _EditTools({required this.controller, required this.selected});
 
   final AppController controller;
   final LayoutPad selected;
-  final bool showNudgeControls;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
       key: const Key('layoutEditTools'),
-      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
+      padding: const EdgeInsets.fromLTRB(16, 15, 16, 14),
       child: Column(
-        mainAxisSize: showNudgeControls ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _PadSizeEditor(controller: controller, selected: selected),
-          if (showNudgeControls) ...[
-            const SizedBox(height: 12),
-            const Divider(height: 1),
-            const SizedBox(height: 12),
-            Text('位置微调', style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
-            Expanded(
-              child: Center(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final height = math.min(96.0, constraints.maxHeight);
-                    final width = math.min(
-                      190.0,
-                      math.min(constraints.maxWidth, height * 2),
-                    );
-                    return LayoutNudgePad(
-                      width: width,
-                      height: height,
-                      buttonSize: math.min(44, height * .46),
-                      onUp: () => controller.nudgeSelectedPad(0, -.005),
-                      onDown: () => controller.nudgeSelectedPad(0, .005),
-                      onLeft: () => controller.nudgeSelectedPad(-.005, 0),
-                      onRight: () => controller.nudgeSelectedPad(.005, 0),
-                    );
-                  },
-                ),
+          Text(
+            '精细调整',
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(color: AppColors.jadeDark),
+          ),
+          const SizedBox(height: 2),
+          Text('方向键每次移动 0.005', style: Theme.of(context).textTheme.bodySmall),
+          const SizedBox(height: 16),
+          Expanded(
+            child: Center(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final height = math.min(104.0, constraints.maxHeight);
+                  final width = math.min(
+                    208.0,
+                    math.min(constraints.maxWidth, height * 2),
+                  );
+                  return LayoutNudgePad(
+                    width: width,
+                    height: height,
+                    buttonSize: math.min(46, height * .44),
+                    onUp: () => controller.nudgeSelectedPad(0, -.005),
+                    onDown: () => controller.nudgeSelectedPad(0, .005),
+                    onLeft: () => controller.nudgeSelectedPad(-.005, 0),
+                    onRight: () => controller.nudgeSelectedPad(.005, 0),
+                  );
+                },
               ),
             ),
-            const SizedBox(height: 8),
-            const Divider(height: 1),
-            const SizedBox(height: 10),
-          ] else
-            const SizedBox(height: 8),
+          ),
+          const SizedBox(height: 14),
+          const Divider(height: 1),
+          const SizedBox(height: 12),
+          _PadSizeEditor(controller: controller, selected: selected),
+          const SizedBox(height: 12),
           _LayoutActions(controller: controller),
           if (controller.layoutValidationMessage case final message?) ...[
             const SizedBox(height: 8),
@@ -336,32 +527,83 @@ class _EditTools extends StatelessWidget {
 }
 
 class _PadSizeEditor extends StatelessWidget {
-  const _PadSizeEditor({required this.controller, required this.selected});
+  const _PadSizeEditor({
+    required this.controller,
+    required this.selected,
+    this.compact = false,
+  });
 
   final AppController controller;
   final LayoutPad selected;
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final valueLabel = '${(selected.radius * 100).toStringAsFixed(1)}%';
+    if (compact) {
+      return Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              Text(
+                '音位尺寸',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: AppColors.jadeDark,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
+              ),
+              const Spacer(),
+              Text(
+                valueLabel,
+                style: const TextStyle(
+                  color: AppColors.gold,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
+              ),
+            ],
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 3,
+              thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 7),
+              overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+            ),
+            child: Slider(
+              key: const Key('padRadiusSlider'),
+              min: .001,
+              max: .25,
+              value: selected.radius,
+              onChanged: controller.setSelectedPadRadius,
+            ),
+          ),
+        ],
+      );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('音位尺寸', style: Theme.of(context).textTheme.titleMedium),
-        const SizedBox(width: 4),
-        Expanded(
-          child: Slider(
-            key: const Key('padRadiusSlider'),
-            min: .001,
-            max: .25,
-            value: selected.radius,
-            onChanged: controller.setSelectedPadRadius,
-          ),
+        Row(
+          children: [
+            Text('音位尺寸', style: Theme.of(context).textTheme.titleMedium),
+            const Spacer(),
+            Text(
+              valueLabel,
+              style: const TextStyle(
+                color: AppColors.gold,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
         ),
-        SizedBox(
-          width: 44,
-          child: Text(
-            '${(selected.radius * 100).toStringAsFixed(1)}%',
-            textAlign: TextAlign.end,
-          ),
+        Slider(
+          key: const Key('padRadiusSlider'),
+          min: .001,
+          max: .25,
+          value: selected.radius,
+          onChanged: controller.setSelectedPadRadius,
         ),
       ],
     );

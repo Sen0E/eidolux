@@ -3,11 +3,13 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../app/app_controller.dart';
+import '../../core/assets/app_assets.dart';
 import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page_header.dart';
 import '../../core/widgets/app_section_header.dart';
 import '../../core/widgets/app_status_pill.dart';
+import '../../core/widgets/mascot_image.dart';
 import '../../core/widgets/responsive_content.dart';
 
 class SettingsScreen extends StatelessWidget {
@@ -40,6 +42,8 @@ class SettingsScreen extends StatelessWidget {
                 active: !controller.settingsDirty,
               ),
             ),
+            const SizedBox(height: 12),
+            _SettingsCompanion(controller: controller),
             const SizedBox(height: 18),
             if (controller.settingsConflict) ...[
               _SettingsConflictCard(controller: controller),
@@ -280,6 +284,74 @@ class SettingsScreen extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _SettingsCompanion extends StatelessWidget {
+  const _SettingsCompanion({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    final editing = controller.settingsDirty;
+    return Container(
+      key: const Key('settingsCompanionStrip'),
+      constraints: const BoxConstraints(minHeight: 96),
+      decoration: BoxDecoration(
+        color: AppColors.paperElevated.withValues(alpha: .6),
+        border: const Border(
+          top: BorderSide(color: AppColors.outline),
+          bottom: BorderSide(color: AppColors.outline),
+          left: BorderSide(color: AppColors.gold, width: 3),
+        ),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 104,
+            height: 94,
+            child: MascotImage(
+              assetPath: editing
+                  ? AppAssets.catOnlyThinking
+                  : AppAssets.catOnlyExpecting,
+              semanticLabel: editing ? '蓝猫正在核对投影设置' : '蓝猫等待调整投影设置',
+            ),
+          ),
+          const SizedBox(width: 9),
+          Expanded(
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 200),
+              child: Column(
+                key: ValueKey(editing),
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    editing ? '蓝猫正在核对调整' : '投影视觉已经准备好',
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: AppColors.jadeDark,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    editing
+                        ? '修改暂存在本地，确认效果后统一保存。'
+                        : controller.connected
+                        ? '当前参数已与设备同步。'
+                        : '预览模式下也可以先试调各项参数。',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+        ],
       ),
     );
   }
