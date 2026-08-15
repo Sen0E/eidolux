@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../app/app_controller.dart';
@@ -120,6 +122,8 @@ class SettingsScreen extends StatelessWidget {
                     onSelectionChanged: (value) =>
                         controller.setEndingAnimation(value.first),
                   ),
+                  const SizedBox(height: 10),
+                  _EndingAnimationPreview(mode: controller.endingAnimation),
                   const SizedBox(height: 10),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 180),
@@ -279,6 +283,121 @@ class SettingsScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+class _EndingAnimationPreview extends StatelessWidget {
+  const _EndingAnimationPreview({required this.mode});
+
+  final String mode;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 72,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('endingPreview:$mode'),
+        tween: Tween(begin: 0, end: 1),
+        duration: const Duration(milliseconds: 520),
+        curve: Curves.easeOutCubic,
+        builder: (context, progress, _) => CustomPaint(
+          key: const Key('endingAnimationPreview'),
+          painter: _EndingPreviewPainter(mode: mode, progress: progress),
+          child: const SizedBox.expand(),
+        ),
+      ),
+    );
+  }
+}
+
+class _EndingPreviewPainter extends CustomPainter {
+  const _EndingPreviewPainter({required this.mode, required this.progress});
+
+  final String mode;
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final bounds = Offset.zero & size;
+    canvas.drawRect(
+      bounds,
+      Paint()..color = AppColors.jadeMist.withValues(alpha: .36),
+    );
+    final rule = Paint()
+      ..color = AppColors.outline.withValues(alpha: .8)
+      ..strokeWidth = 1;
+    canvas
+      ..drawLine(Offset.zero, Offset(size.width, 0), rule)
+      ..drawLine(Offset(0, size.height), Offset(size.width, size.height), rule);
+
+    final center = Offset(size.width / 2, size.height / 2);
+    if (mode == 'calm') {
+      final glow = Paint()
+        ..shader = RadialGradient(
+          colors: [
+            AppColors.gold.withValues(alpha: .32 * progress),
+            AppColors.jadeMist.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: center, radius: 34));
+      canvas.drawCircle(center, 34, glow);
+      for (var index = 0; index < 3; index++) {
+        final radius = 9 + index * 10 + progress * 4;
+        canvas.drawOval(
+          Rect.fromCenter(
+            center: center,
+            width: radius * 2.5,
+            height: radius * .72,
+          ),
+          Paint()
+            ..color = AppColors.jade.withValues(
+              alpha: (.5 - index * .11) * progress,
+            )
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.4,
+        );
+      }
+      canvas.drawCircle(
+        center,
+        4 + progress * 2,
+        Paint()..color = AppColors.gold,
+      );
+      return;
+    }
+
+    final rayPaint = Paint()
+      ..color = AppColors.gold.withValues(alpha: .72 * progress)
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = 2;
+    for (var index = 0; index < 12; index++) {
+      final angle = math.pi * 2 * index / 12;
+      final inner = 10.0 + (index.isEven ? 3 : 0);
+      final outer = inner + (17 + (index % 3) * 3) * progress;
+      canvas.drawLine(
+        center + Offset(math.cos(angle), math.sin(angle)) * inner,
+        center + Offset(math.cos(angle), math.sin(angle)) * outer,
+        rayPaint,
+      );
+    }
+    canvas.drawCircle(
+      center,
+      9 * progress,
+      Paint()..color = AppColors.jade.withValues(alpha: .88),
+    );
+    for (var index = 0; index < 6; index++) {
+      final angle = math.pi * 2 * (index + .5) / 6;
+      final point =
+          center +
+          Offset(math.cos(angle), math.sin(angle)) * (27 + index % 2 * 7);
+      canvas.drawCircle(
+        point,
+        (index.isEven ? 2.6 : 1.8) * progress,
+        Paint()..color = index.isEven ? AppColors.gold : AppColors.cinnabar,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _EndingPreviewPainter oldDelegate) =>
+      oldDelegate.mode != mode || oldDelegate.progress != progress;
 }
 
 class _SettingRow extends StatelessWidget {

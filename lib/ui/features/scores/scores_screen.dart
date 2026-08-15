@@ -108,56 +108,75 @@ class _ScoresScreenState extends State<ScoresScreen> {
             ).textTheme.bodyMedium?.copyWith(fontSize: 12),
           ),
           const SizedBox(height: 14),
-          if (scores.isEmpty)
-            AppCard(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: Column(
-                children: [
-                  const SizedBox(
-                    width: 124,
-                    height: 116,
-                    child: MascotImage(
-                      assetPath: AppAssets.catOnlyThinking,
-                      semanticLabel: '蓝猫正在思考要找的乐谱',
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    '没有找到“$_query”',
-                    style: Theme.of(context).textTheme.titleMedium,
-                  ),
-                  const SizedBox(height: 4),
-                  const Text('换个关键词试试，或清空筛选查看全部乐谱。'),
-                ],
-              ),
-            )
-          else
-            Expanded(
-              child: AppCard(
-                padding: EdgeInsets.zero,
-                child: ListView.separated(
-                  key: const Key('scoreList'),
-                  itemCount: scores.length,
-                  separatorBuilder: (context, index) =>
-                      const Divider(indent: 76, endIndent: 10, height: 1),
-                  itemBuilder: (context, index) {
-                    final score = scores[index];
-                    return _ScoreTile(
-                      sequence: index + 1,
-                      score: score,
-                      duration: _duration(score.duration),
-                      selected: score.id == widget.controller.selectedScore.id,
-                      sourceLabel: widget.controller.previewMode
-                          ? '界面示例乐谱'
-                          : '设备乐谱',
-                      onSelect: () => _showDetails(score),
-                      onPlay: () =>
-                          widget.controller.selectScore(score, play: true),
-                    );
-                  },
+          Expanded(
+            child: AnimatedSwitcher(
+              key: const Key('scoreResultsMotion'),
+              duration: const Duration(milliseconds: 240),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) => FadeTransition(
+                opacity: animation,
+                child: ScaleTransition(
+                  scale: Tween<double>(begin: .985, end: 1).animate(animation),
+                  child: child,
                 ),
               ),
+              child: scores.isEmpty
+                  ? SingleChildScrollView(
+                      key: const Key('scoreResultsEmpty'),
+                      child: AppCard(
+                        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+                        child: Column(
+                          children: [
+                            const SizedBox(
+                              width: 124,
+                              height: 116,
+                              child: MascotImage(
+                                assetPath: AppAssets.catOnlyThinking,
+                                semanticLabel: '蓝猫正在思考要找的乐谱',
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              '没有找到“$_query”',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            const Text('换个关键词试试，或清空筛选查看全部乐谱。'),
+                          ],
+                        ),
+                      ),
+                    )
+                  : AppCard(
+                      key: const Key('scoreResultsList'),
+                      padding: EdgeInsets.zero,
+                      child: ListView.separated(
+                        key: const Key('scoreList'),
+                        itemCount: scores.length,
+                        separatorBuilder: (context, index) =>
+                            const Divider(indent: 76, endIndent: 10, height: 1),
+                        itemBuilder: (context, index) {
+                          final score = scores[index];
+                          return _ScoreTile(
+                            sequence: index + 1,
+                            score: score,
+                            duration: _duration(score.duration),
+                            selected:
+                                score.id == widget.controller.selectedScore.id,
+                            sourceLabel: widget.controller.previewMode
+                                ? '界面示例乐谱'
+                                : '设备乐谱',
+                            onSelect: () => _showDetails(score),
+                            onPlay: () => widget.controller.selectScore(
+                              score,
+                              play: true,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
             ),
+          ),
         ],
       ),
     );
@@ -228,67 +247,80 @@ class _ScoreTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected
-          ? AppColors.jadeMist.withValues(alpha: .58)
-          : Colors.transparent,
-      child: InkWell(
-        onTap: onSelect,
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              _ScoreIdentity(
-                sequence: sequence,
-                noteCount: score.noteCount,
-                selected: selected,
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            score.title,
-                            style: Theme.of(context).textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        if (selected) ...[
-                          const SizedBox(width: 6),
-                          const Icon(
-                            Icons.check_circle,
-                            size: 17,
-                            color: AppColors.jade,
-                          ),
-                        ],
-                      ],
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      '$duration · ${score.noteCount} 个音符',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      sourceLabel,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(fontSize: 12),
-                    ),
-                  ],
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
+      decoration: BoxDecoration(
+        color: selected
+            ? AppColors.jadeMist.withValues(alpha: .58)
+            : Colors.transparent,
+        border: Border(
+          left: BorderSide(
+            color: selected ? AppColors.jade : Colors.transparent,
+            width: 3,
+          ),
+        ),
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onSelect,
+          child: Padding(
+            padding: const EdgeInsets.all(10),
+            child: Row(
+              children: [
+                _ScoreIdentity(
+                  sequence: sequence,
+                  noteCount: score.noteCount,
+                  selected: selected,
                 ),
-              ),
-              IconButton.filledTonal(
-                tooltip: '选择并播放${score.title}',
-                onPressed: onPlay,
-                icon: const Icon(Icons.play_arrow_rounded),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              score.title,
+                              style: Theme.of(context).textTheme.titleMedium,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          if (selected) ...[
+                            const SizedBox(width: 6),
+                            const Icon(
+                              Icons.check_circle,
+                              size: 17,
+                              color: AppColors.jade,
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        '$duration · ${score.noteCount} 个音符',
+                        style: Theme.of(context).textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        sourceLabel,
+                        style: Theme.of(
+                          context,
+                        ).textTheme.bodyMedium?.copyWith(fontSize: 12),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton.filledTonal(
+                  tooltip: '选择并播放${score.title}',
+                  onPressed: onPlay,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                ),
+              ],
+            ),
           ),
         ),
       ),

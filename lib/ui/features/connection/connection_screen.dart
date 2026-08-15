@@ -163,17 +163,30 @@ class _ConnectionScreenState extends State<ConnectionScreen> {
                             onPressed: widget.controller.connecting
                                 ? null
                                 : _connect,
-                            icon: widget.controller.connecting
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                      color: AppColors.white,
+                            icon: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: widget.controller.connecting
+                                  ? const SizedBox.square(
+                                      key: ValueKey('connectingIndicator'),
+                                      dimension: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: AppColors.white,
+                                      ),
+                                    )
+                                  : const Icon(
+                                      Icons.link,
+                                      key: ValueKey('connectIcon'),
                                     ),
-                                  )
-                                : const Icon(Icons.link),
-                            label: Text(
-                              widget.controller.connecting ? '正在验证设备…' : '连接设备',
+                            ),
+                            label: AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 180),
+                              child: Text(
+                                widget.controller.connecting
+                                    ? '正在验证设备…'
+                                    : '连接设备',
+                                key: ValueKey(widget.controller.connecting),
+                              ),
                             ),
                           ),
                           const SizedBox(height: 8),

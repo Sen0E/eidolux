@@ -18,7 +18,10 @@ class AppStatusPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final foreground = active ? AppColors.jadeDark : AppColors.inkSoft;
     final background = active ? AppColors.jadeMist : AppColors.paperDeep;
-    return DecoratedBox(
+    return AnimatedContainer(
+      key: const Key('statusPillSurface'),
+      duration: const Duration(milliseconds: 220),
+      curve: Curves.easeOutCubic,
       decoration: BoxDecoration(
         color: background.withValues(alpha: .88),
         borderRadius: BorderRadius.circular(99),
@@ -31,14 +34,30 @@ class AppStatusPill extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 15, color: foreground),
-            const SizedBox(width: 5),
-            Text(
-              label,
-              style: TextStyle(
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              transitionBuilder: (child, animation) => ScaleTransition(
+                scale: animation,
+                child: FadeTransition(opacity: animation, child: child),
+              ),
+              child: Icon(
+                icon,
+                key: ValueKey(icon),
+                size: 15,
                 color: foreground,
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(width: 5),
+            AnimatedSwitcher(
+              duration: const Duration(milliseconds: 180),
+              child: Text(
+                label,
+                key: ValueKey(label),
+                style: TextStyle(
+                  color: foreground,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ],

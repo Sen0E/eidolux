@@ -137,7 +137,9 @@ class _SelectedPadBar extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
       child: Row(
         children: [
-          Container(
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
             width: 30,
             height: 30,
             alignment: Alignment.center,
@@ -146,25 +148,39 @@ class _SelectedPadBar extends StatelessWidget {
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.white, width: 1.5),
             ),
-            child: Text(
-              selected.label,
-              style: const TextStyle(
-                color: AppColors.white,
-                fontWeight: FontWeight.w700,
-                fontSize: 12,
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 160),
+              transitionBuilder: (child, animation) =>
+                  ScaleTransition(scale: animation, child: child),
+              child: Text(
+                selected.label,
+                key: ValueKey(selected.id),
+                style: const TextStyle(
+                  color: AppColors.white,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 12,
+                ),
               ),
             ),
           ),
           const SizedBox(width: 9),
           Expanded(
-            child: Text(
-              '${selected.label} ${selected.octaveLabel}  ·  X ${selected.x.toStringAsFixed(3)}  ·  Y ${selected.y.toStringAsFixed(3)}',
+            child: AnimatedSwitcher(
               key: const Key('selectedPadCoordinates'),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: AppColors.jade,
-                fontWeight: FontWeight.w600,
+              duration: const Duration(milliseconds: 170),
+              layoutBuilder: (currentChild, previousChildren) => Stack(
+                alignment: Alignment.centerLeft,
+                children: [...previousChildren, ?currentChild],
+              ),
+              child: Text(
+                '${selected.label} ${selected.octaveLabel}  ·  X ${selected.x.toStringAsFixed(3)}  ·  Y ${selected.y.toStringAsFixed(3)}',
+                key: ValueKey('selectedPadCoordinates:${selected.id}'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: AppColors.jade,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),

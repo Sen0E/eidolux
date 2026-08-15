@@ -91,6 +91,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(_settingsApp(controller));
 
+    expect(find.byKey(const Key('endingAnimationPreview')), findsOneWidget);
+    await tester.tap(find.text('绚丽'));
+    await tester.pumpAndSettle();
+    expect(controller.endingAnimation, 'spectacular');
+
     await tester.scrollUntilVisible(
       find.byKey(const Key('lowPadScaleSlider')),
       300,

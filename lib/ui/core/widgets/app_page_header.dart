@@ -36,7 +36,18 @@ class AppPageHeader extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Theme.of(context).textTheme.headlineMedium),
+              AnimatedSwitcher(
+                duration: const Duration(milliseconds: 200),
+                layoutBuilder: (currentChild, previousChildren) => Stack(
+                  alignment: Alignment.centerLeft,
+                  children: [...previousChildren, ?currentChild],
+                ),
+                child: Text(
+                  title,
+                  key: ValueKey(title),
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
               if (subtitle case final text?) ...[
                 const SizedBox(height: 2),
                 Text(

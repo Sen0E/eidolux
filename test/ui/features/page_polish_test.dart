@@ -26,10 +26,12 @@ void main() {
     expect(find.text('音符'), findsOneWidget);
     expect(find.text('时长'), findsOneWidget);
     expect(find.text('速度'), findsOneWidget);
+    expect(find.byKey(const Key('homeCompanionMessage')), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('navScores')));
     await tester.pumpAndSettle();
     expect(find.text('4 首'), findsOneWidget);
+    expect(find.byKey(const Key('scoreResultsMotion')), findsOneWidget);
     expect(find.byKey(const ValueKey('scoreIdentity-1')), findsOneWidget);
     expect(find.byType(AssetPlaceholder), findsNothing);
     await tester.enterText(find.byType(TextField), '不存在的乐谱');
@@ -58,6 +60,7 @@ void main() {
     expect(find.text('结束动画'), findsOneWidget);
     expect(find.text('投影视觉'), findsOneWidget);
     expect(find.text('音区比例'), findsOneWidget);
+    expect(find.byKey(const Key('endingAnimationPreview')), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
