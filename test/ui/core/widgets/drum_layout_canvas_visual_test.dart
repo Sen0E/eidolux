@@ -49,4 +49,53 @@ void main() {
     await tester.pump(const Duration(milliseconds: 600));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('练习透视鼓面仍按投影坐标准确选音', (tester) async {
+    final controller = AppController();
+    addTearDown(controller.dispose);
+    final target = controller.pads[1];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 400,
+              height: 336,
+              child: ListenableBuilder(
+                listenable: controller,
+                builder: (context, _) => DrumLayoutCanvas(
+                  pads: controller.pads,
+                  selectedPadId: controller.selectedPadId,
+                  viewMode: DrumViewMode.perspective,
+                  onPadSelected: controller.selectPad,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final canvasRect = tester.getRect(find.byType(DrumLayoutCanvas));
+    final normalized = DrumCoordinateMapper.projectionToCanvas(
+      Offset(target.x, target.y),
+      canvasAspectRatio: 1,
+    );
+    const yScale = .70;
+    const depthFactor = .075;
+    final surfaceTop =
+        (canvasRect.height - canvasRect.width * (yScale + depthFactor)) / 2;
+    await tester.tapAt(
+      canvasRect.topLeft +
+          Offset(
+            normalized.dx * canvasRect.width,
+            surfaceTop + normalized.dy * canvasRect.width * yScale,
+          ),
+    );
+    await tester.pump();
+
+    expect(controller.selectedPadId, target.id);
+    expect(tester.takeException(), isNull);
+  });
 }

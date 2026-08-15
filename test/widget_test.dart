@@ -98,6 +98,50 @@ void main() {
     expect(find.byKey(const Key('practicePageHeader')), findsOneWidget);
     expect(find.text('15 音空灵鼓'), findsOneWidget);
     expect(find.byKey(const Key('playPauseButton')), findsOneWidget);
+    final practiceWorkspace = find.byKey(const Key('practiceWorkspace'));
+    expect(practiceWorkspace, findsOneWidget);
+    expect(
+      find.descendant(
+        of: practiceWorkspace,
+        matching: find.byType(DrumLayoutCanvas),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: practiceWorkspace,
+        matching: find.byKey(const Key('nextNoteCue')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: practiceWorkspace,
+        matching: find.byKey(const Key('practiceStageStats')),
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: practiceWorkspace,
+        matching: find.byKey(const Key('practiceTransport')),
+      ),
+      findsOneWidget,
+    );
+    final mascotSlot = find.byKey(const Key('practiceMascotSlot'));
+    final companionPanel = find.byKey(const Key('practiceCompanionPanel'));
+    expect(mascotSlot, findsOneWidget);
+    expect(tester.getSize(mascotSlot), const Size(174, 140));
+    expect(
+      tester.getRect(find.byType(DrumLayoutCanvas)).bottom,
+      lessThanOrEqualTo(tester.getRect(companionPanel).top),
+    );
+    expect(
+      tester.getRect(companionPanel).bottom,
+      lessThanOrEqualTo(
+        tester.getRect(find.byKey(const Key('practiceTransport'))).top,
+      ),
+    );
     final playButtonRect = tester.getRect(
       find.byKey(const Key('playPauseButton')),
     );
@@ -107,6 +151,7 @@ void main() {
     expect(playButtonRect.bottom, lessThan(practiceNavigationTop));
     final drum = tester.widget<DrumLayoutCanvas>(find.byType(DrumLayoutCanvas));
     expect(drum.pads, hasLength(15));
+    expect(drum.viewMode, DrumViewMode.perspective);
     expect(tester.takeException(), isNull);
   });
 
@@ -119,6 +164,10 @@ void main() {
     await tester.pumpAndSettle();
 
     final canvasRect = tester.getRect(find.byType(DrumLayoutCanvas));
+    final editorDrum = tester.widget<DrumLayoutCanvas>(
+      find.byType(DrumLayoutCanvas),
+    );
+    expect(editorDrum.viewMode, DrumViewMode.flat);
     final nudgeRect = tester.getRect(find.byKey(const Key('nudgeRightButton')));
     final nudgeSurfaceRect = tester.getRect(
       find.byKey(const Key('layoutNudgePadSurface')),
@@ -132,6 +181,19 @@ void main() {
       find.byKey(const Key('resetLayoutButton')),
     );
     final navigationTop = tester.getRect(find.byType(NavigationBar)).top;
+    final layoutWorkspace = find.byKey(const Key('layoutWorkspace'));
+    expect(layoutWorkspace, findsOneWidget);
+    for (final control in [
+      find.byType(DrumLayoutCanvas),
+      find.byKey(const Key('layoutNudgePadSurface')),
+      find.byKey(const Key('padRadiusSlider')),
+      find.byKey(const Key('saveLayoutButton')),
+    ]) {
+      expect(
+        find.descendant(of: layoutWorkspace, matching: control),
+        findsOneWidget,
+      );
+    }
     expect(canvasRect.top, greaterThanOrEqualTo(0));
     expect(canvasRect.bottom, lessThan(navigationTop));
     expect(nudgeRect.bottom, lessThan(navigationTop));

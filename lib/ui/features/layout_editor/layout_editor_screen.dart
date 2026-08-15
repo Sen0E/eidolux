@@ -7,6 +7,7 @@ import '../../core/theme/app_colors.dart';
 import '../../core/widgets/app_card.dart';
 import '../../core/widgets/app_page_header.dart';
 import '../../core/widgets/app_status_pill.dart';
+import '../../core/widgets/app_workspace_surface.dart';
 import '../../core/widgets/drum_layout_canvas.dart';
 import '../../core/widgets/layout_nudge_pad.dart';
 import '../../core/widgets/responsive_content.dart';
@@ -47,37 +48,12 @@ class LayoutEditorScreen extends StatelessWidget {
                 const SizedBox(height: 10),
               ],
               Expanded(
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final wide = constraints.maxWidth >= 760;
-                    final canvas = _CanvasPanel(
-                      controller: controller,
-                      selected: selected,
-                      showNudgeDock: !wide,
-                    );
-                    final panel = _EditPanel(
-                      controller: controller,
-                      selected: selected,
-                      showNudgeControls: wide,
-                    );
-                    if (wide) {
-                      return Row(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Expanded(flex: 7, child: canvas),
-                          const SizedBox(width: 16),
-                          SizedBox(width: 310, child: panel),
-                        ],
-                      );
-                    }
-                    return Column(
-                      children: [
-                        Expanded(child: canvas),
-                        const SizedBox(height: 10),
-                        panel,
-                      ],
-                    );
-                  },
+                child: AppWorkspaceSurface(
+                  key: const Key('layoutWorkspace'),
+                  child: _LayoutWorkspace(
+                    controller: controller,
+                    selected: selected,
+                  ),
                 ),
               ),
             ],
@@ -97,92 +73,147 @@ class LayoutEditorScreen extends StatelessWidget {
   }
 }
 
-class _CanvasPanel extends StatelessWidget {
-  const _CanvasPanel({
-    required this.controller,
-    required this.selected,
-    required this.showNudgeDock,
-  });
+class _LayoutWorkspace extends StatelessWidget {
+  const _LayoutWorkspace({required this.controller, required this.selected});
 
   final AppController controller;
   final LayoutPad selected;
-  final bool showNudgeDock;
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(10),
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(4, 1, 4, 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 9,
-                  height: 9,
-                  decoration: BoxDecoration(
-                    color: Color(selected.colorValue),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    '${selected.label}  ·  X ${selected.x.toStringAsFixed(3)}  ·  Y ${selected.y.toStringAsFixed(3)}',
-                    key: const Key('selectedPadCoordinates'),
-                    style: const TextStyle(
-                      color: AppColors.jade,
-                      fontWeight: FontWeight.w600,
+    return Column(
+      children: [
+        _SelectedPadBar(controller: controller, selected: selected),
+        const Divider(height: 1),
+        Expanded(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final wide = constraints.maxWidth >= 760;
+              if (wide) {
+                return Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(child: _DrumViewport(controller: controller)),
+                    const VerticalDivider(width: 1),
+                    SizedBox(
+                      width: 310,
+                      child: _EditTools(
+                        controller: controller,
+                        selected: selected,
+                        showNudgeControls: true,
+                      ),
                     ),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  Expanded(child: _MobileCanvas(controller: controller)),
+                  const Divider(height: 1),
+                  _EditTools(
+                    controller: controller,
+                    selected: selected,
+                    showNudgeControls: false,
                   ),
-                ),
-                Text(
-                  'rev ${controller.layoutRevision}',
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
+                ],
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _SelectedPadBar extends StatelessWidget {
+  const _SelectedPadBar({required this.controller, required this.selected});
+
+  final AppController controller;
+  final LayoutPad selected;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      child: Row(
+        children: [
+          Container(
+            width: 30,
+            height: 30,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: Color(selected.colorValue),
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.white, width: 1.5),
+            ),
+            child: Text(
+              selected.label,
+              style: const TextStyle(
+                color: AppColors.white,
+                fontWeight: FontWeight.w700,
+                fontSize: 12,
+              ),
             ),
           ),
+          const SizedBox(width: 9),
           Expanded(
-            child: showNudgeDock
-                ? LayoutBuilder(
-                    builder: (context, constraints) {
-                      final nudgeHeight = math.min(
-                        86.0,
-                        math.max(64.0, constraints.maxHeight * .17),
-                      );
-                      final nudgeWidth = math.min(
-                        176.0,
-                        constraints.maxWidth * .54,
-                      );
-                      final buttonSize = math.min(40.0, nudgeHeight * .47);
-                      return Column(
-                        children: [
-                          Expanded(
-                            child: _DrumViewport(
-                              controller: controller,
-                              alignment: Alignment.bottomCenter,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          LayoutNudgePad(
-                            width: nudgeWidth,
-                            height: nudgeHeight,
-                            buttonSize: buttonSize,
-                            onUp: () => controller.nudgeSelectedPad(0, -.005),
-                            onDown: () => controller.nudgeSelectedPad(0, .005),
-                            onLeft: () => controller.nudgeSelectedPad(-.005, 0),
-                            onRight: () => controller.nudgeSelectedPad(.005, 0),
-                          ),
-                        ],
-                      );
-                    },
-                  )
-                : _DrumViewport(controller: controller),
+            child: Text(
+              '${selected.label} ${selected.octaveLabel}  ·  X ${selected.x.toStringAsFixed(3)}  ·  Y ${selected.y.toStringAsFixed(3)}',
+              key: const Key('selectedPadCoordinates'),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.jade,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            'rev ${controller.layoutRevision}',
+            style: Theme.of(context).textTheme.bodySmall,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _MobileCanvas extends StatelessWidget {
+  const _MobileCanvas({required this.controller});
+
+  final AppController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final nudgeHeight = math.min(
+          78.0,
+          math.max(64.0, constraints.maxHeight * .16),
+        );
+        final nudgeWidth = math.min(176.0, constraints.maxWidth * .52);
+        final buttonSize = math.min(38.0, nudgeHeight * .48);
+        return Column(
+          children: [
+            Expanded(
+              child: _DrumViewport(
+                controller: controller,
+                alignment: Alignment.bottomCenter,
+              ),
+            ),
+            LayoutNudgePad(
+              width: nudgeWidth,
+              height: nudgeHeight,
+              buttonSize: buttonSize,
+              onUp: () => controller.nudgeSelectedPad(0, -.005),
+              onDown: () => controller.nudgeSelectedPad(0, .005),
+              onLeft: () => controller.nudgeSelectedPad(-.005, 0),
+              onRight: () => controller.nudgeSelectedPad(.005, 0),
+            ),
+          ],
+        );
+      },
     );
   }
 }
@@ -219,8 +250,8 @@ class _DrumViewport extends StatelessWidget {
   }
 }
 
-class _EditPanel extends StatelessWidget {
-  const _EditPanel({
+class _EditTools extends StatelessWidget {
+  const _EditTools({
     required this.controller,
     required this.selected,
     required this.showNudgeControls,
@@ -232,8 +263,9 @@ class _EditPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AppCard(
-      padding: const EdgeInsets.all(12),
+    return Padding(
+      key: const Key('layoutEditTools'),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 10),
       child: Column(
         mainAxisSize: showNudgeControls ? MainAxisSize.max : MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -267,7 +299,9 @@ class _EditPanel extends StatelessWidget {
                 ),
               ),
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
+            const Divider(height: 1),
+            const SizedBox(height: 10),
           ] else
             const SizedBox(height: 8),
           _LayoutActions(controller: controller),
@@ -295,25 +329,7 @@ class _PadSizeEditor extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        Container(
-          width: 36,
-          height: 36,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: Color(selected.colorValue),
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.white, width: 2),
-          ),
-          child: Text(
-            selected.label,
-            style: const TextStyle(
-              color: AppColors.white,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(width: 10),
-        Text('尺寸', style: Theme.of(context).textTheme.titleMedium),
+        Text('音位尺寸', style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(width: 4),
         Expanded(
           child: Slider(

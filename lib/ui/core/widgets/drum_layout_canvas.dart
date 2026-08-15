@@ -6,6 +6,17 @@ import '../../../app/app_controller.dart';
 import '../theme/app_colors.dart';
 import 'drum_coordinate_mapper.dart';
 
+enum DrumViewMode { flat, perspective }
+
+const _perspectiveYScale = .70;
+const _perspectiveDepthFactor = .075;
+
+double _perspectiveSurfaceTop(Size size) {
+  final occupiedHeight =
+      size.width * (_perspectiveYScale + _perspectiveDepthFactor);
+  return math.max(0, (size.height - occupiedHeight) / 2);
+}
+
 Offset _padCenter(LayoutPad pad, Size size) {
   final normalized = DrumCoordinateMapper.projectionToCanvas(
     Offset(pad.x, pad.y),
@@ -39,6 +50,7 @@ class DrumLayoutCanvas extends StatefulWidget {
     this.midPadScale = 1,
     this.highPadScale = 1,
     this.centerPadScale = 1,
+    this.viewMode = DrumViewMode.flat,
   });
 
   final List<LayoutPad> pads;
@@ -50,6 +62,7 @@ class DrumLayoutCanvas extends StatefulWidget {
   final double midPadScale;
   final double highPadScale;
   final double centerPadScale;
+  final DrumViewMode viewMode;
 
   @override
   State<DrumLayoutCanvas> createState() => _DrumLayoutCanvasState();
@@ -92,10 +105,24 @@ class _DrumLayoutCanvasState extends State<DrumLayoutCanvas>
 
   LayoutPad? _hitPad(Offset position, Size size) {
     for (final pad in widget.pads.reversed) {
-      final center = _padCenter(pad, size);
+      final logicalCenter = _padCenter(
+        pad,
+        widget.viewMode == DrumViewMode.perspective
+            ? Size.square(size.width)
+            : size,
+      );
+      final center = widget.viewMode == DrumViewMode.perspective
+          ? Offset(
+              logicalCenter.dx,
+              _perspectiveSurfaceTop(size) +
+                  logicalCenter.dy * _perspectiveYScale,
+            )
+          : logicalCenter;
       final radius =
           pad.radius *
-          math.min(size.width, size.height) *
+          (widget.viewMode == DrumViewMode.perspective
+              ? size.width
+              : math.min(size.width, size.height)) *
           _padScale(
             pad,
             lowPadScale: widget.lowPadScale,
@@ -104,7 +131,15 @@ class _DrumLayoutCanvasState extends State<DrumLayoutCanvas>
             centerPadScale: widget.centerPadScale,
           );
       final hitRadius = math.max(radius * 1.2, 24);
-      if ((position - center).distance <= hitRadius) return pad;
+      if (widget.viewMode == DrumViewMode.perspective) {
+        final dx = (position.dx - center.dx) / hitRadius;
+        final dy =
+            (position.dy - center.dy) /
+            math.max(18, hitRadius * _perspectiveYScale);
+        if (dx * dx + dy * dy <= 1) return pad;
+      } else if ((position - center).distance <= hitRadius) {
+        return pad;
+      }
     }
     return null;
   }
@@ -169,6 +204,7 @@ class _DrumLayoutCanvasState extends State<DrumLayoutCanvas>
                     highPadScale: widget.highPadScale,
                     centerPadScale: widget.centerPadScale,
                     selectionAnimation: _selectionAnimation,
+                    viewMode: widget.viewMode,
                   ),
                 ),
               ),
@@ -190,6 +226,7 @@ class _DrumPainter extends CustomPainter {
     required this.highPadScale,
     required this.centerPadScale,
     required this.selectionAnimation,
+    required this.viewMode,
   }) : super(repaint: selectionAnimation);
 
   final List<LayoutPad> pads;
@@ -200,6 +237,7 @@ class _DrumPainter extends CustomPainter {
   final double highPadScale;
   final double centerPadScale;
   final Animation<double> selectionAnimation;
+  final DrumViewMode viewMode;
 
   Color _lighter(Color color, double amount) =>
       Color.lerp(color, AppColors.white, amount)!;
@@ -209,6 +247,85 @@ class _DrumPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    if (viewMode == DrumViewMode.perspective) {
+      _paintPerspectiveBase(canvas, size);
+      canvas.save();
+      canvas.translate(0, _perspectiveSurfaceTop(size));
+      canvas.scale(1, _perspectiveYScale);
+      _paintSurface(canvas, Size.square(size.width));
+      canvas.restore();
+      return;
+    }
+    _paintSurface(canvas, size);
+  }
+
+  void _paintPerspectiveBase(Canvas canvas, Size size) {
+    final width = size.width;
+    final top = _perspectiveSurfaceTop(size);
+    final center = Offset(width / 2, top + width * _perspectiveYScale / 2);
+    final radiusX = width * .468;
+    final radiusY = radiusX * _perspectiveYScale;
+    final depth = width * _perspectiveDepthFactor;
+    final topOval = Rect.fromCenter(
+      center: center,
+      width: radiusX * 2,
+      height: radiusY * 2,
+    );
+    final bottomOval = topOval.shift(Offset(0, depth));
+
+    canvas.drawShadow(
+      Path()..addOval(bottomOval),
+      const Color(0x8A10271F),
+      width * .035,
+      false,
+    );
+
+    final sidePath = Path()
+      ..moveTo(topOval.left, center.dy)
+      ..lineTo(bottomOval.left, center.dy + depth)
+      ..arcTo(bottomOval, math.pi, -math.pi, false)
+      ..lineTo(topOval.right, center.dy)
+      ..arcTo(topOval, 0, math.pi, false)
+      ..close();
+    canvas.drawPath(
+      sidePath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            const Color(0xFF315E50),
+            const Color(0xFF183D32),
+            const Color(0xFF102B23).withValues(alpha: .98),
+          ],
+          stops: const [0, .56, 1],
+        ).createShader(bottomOval),
+    );
+    canvas.drawArc(
+      bottomOval,
+      0,
+      math.pi,
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = math.max(1.2, width * .005)
+        ..color = AppColors.gold.withValues(alpha: .5),
+    );
+    final faceY = center.dy + radiusY + depth * .45;
+    for (final offset in [-1.0, 0.0, 1.0]) {
+      canvas.drawCircle(
+        Offset(center.dx + offset * width * .025, faceY),
+        math.max(1.1, width * .0035),
+        Paint()
+          ..style = offset == 0 ? PaintingStyle.fill : PaintingStyle.stroke
+          ..strokeWidth = 1
+          ..color = AppColors.gold.withValues(alpha: .5),
+      );
+    }
+  }
+
+  void _paintSurface(Canvas canvas, Size size) {
     final shortest = math.min(size.width, size.height);
     final center = Offset(size.width / 2, size.height / 2);
     final outerRadius = shortest * .468;
@@ -341,6 +458,21 @@ class _DrumPainter extends CustomPainter {
       final isCenter = pad.noteKey.endsWith('_center');
       final color = Color(pad.colorValue);
       final padRect = Rect.fromCircle(center: padCenter, radius: radius);
+
+      if (viewMode == DrumViewMode.perspective) {
+        _paintPerspectivePad(
+          canvas,
+          drumCenter: center,
+          padCenter: padCenter,
+          radius: radius,
+          shortest: shortest,
+          pad: pad,
+          color: color,
+          selected: selected,
+          isCenter: isCenter,
+        );
+        continue;
+      }
 
       if (selected) {
         canvas.drawCircle(
@@ -488,6 +620,216 @@ class _DrumPainter extends CustomPainter {
     }
   }
 
+  void _paintPerspectivePad(
+    Canvas canvas, {
+    required Offset drumCenter,
+    required Offset padCenter,
+    required double radius,
+    required double shortest,
+    required LayoutPad pad,
+    required Color color,
+    required bool selected,
+    required bool isCenter,
+  }) {
+    if (selected) {
+      canvas.drawCircle(
+        padCenter,
+        radius + shortest * .018,
+        Paint()
+          ..color = AppColors.gold.withValues(alpha: .24)
+          ..maskFilter = MaskFilter.blur(BlurStyle.normal, shortest * .012),
+      );
+      final progress = Curves.easeOut.transform(selectionAnimation.value);
+      if (progress < 1) {
+        canvas.drawCircle(
+          padCenter,
+          radius + shortest * (.012 + .032 * progress),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = math.max(1.2, shortest * .004)
+            ..color = AppColors.gold.withValues(alpha: .62 * (1 - progress)),
+        );
+      }
+    }
+
+    final tonedColor = Color.lerp(AppColors.jade, color, .52)!;
+    if (isCenter) {
+      canvas.drawCircle(
+        padCenter.translate(0, radius * .06),
+        radius + shortest * .008,
+        Paint()..color = const Color(0xFF102B23).withValues(alpha: .8),
+      );
+      canvas.drawCircle(
+        padCenter,
+        radius,
+        Paint()
+          ..shader = RadialGradient(
+            center: const Alignment(-.35, -.42),
+            colors: [
+              _lighter(AppColors.gold, .28),
+              AppColors.gold,
+              _darker(AppColors.gold, .28),
+            ],
+          ).createShader(Rect.fromCircle(center: padCenter, radius: radius)),
+      );
+      canvas.drawCircle(
+        padCenter,
+        radius,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(1.2, radius * .06)
+          ..color = const Color(0xFF5D4A24).withValues(alpha: .62),
+      );
+    } else {
+      final direction = math.atan2(
+        drumCenter.dy - padCenter.dy,
+        drumCenter.dx - padCenter.dx,
+      );
+      canvas.save();
+      canvas.translate(padCenter.dx, padCenter.dy);
+      canvas.rotate(direction + math.pi / 2);
+      final tongue = _tonguePath(radius);
+
+      canvas.save();
+      canvas.translate(0, radius * .065);
+      canvas.drawPath(
+        tongue,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(2, radius * .15)
+          ..strokeJoin = StrokeJoin.round
+          ..color = const Color(0xFF0B261E).withValues(alpha: .86),
+      );
+      canvas.restore();
+      canvas.drawPath(
+        tongue,
+        Paint()
+          ..shader =
+              LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  _lighter(tonedColor, .22),
+                  tonedColor,
+                  _darker(tonedColor, .2),
+                ],
+              ).createShader(
+                Rect.fromCenter(
+                  center: Offset.zero,
+                  width: radius * 1.7,
+                  height: radius * 2,
+                ),
+              ),
+      );
+      canvas.drawPath(
+        tongue,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = math.max(.9, radius * .045)
+          ..color = AppColors.white.withValues(alpha: .22),
+      );
+      canvas.drawLine(
+        Offset(-radius * .19, -radius * .84),
+        Offset(radius * .19, -radius * .84),
+        Paint()
+          ..strokeCap = StrokeCap.round
+          ..strokeWidth = math.max(1, radius * .06)
+          ..color = AppColors.gold.withValues(alpha: .36),
+      );
+      canvas.restore();
+    }
+
+    _paintEngravedLabel(canvas, padCenter: padCenter, radius: radius, pad: pad);
+  }
+
+  Path _tonguePath(double radius) {
+    return Path()
+      ..moveTo(-radius * .2, -radius * .88)
+      ..cubicTo(
+        -radius * .58,
+        -radius * .8,
+        -radius * .78,
+        -radius * .38,
+        -radius * .76,
+        radius * .28,
+      )
+      ..cubicTo(
+        -radius * .72,
+        radius * .7,
+        -radius * .34,
+        radius * .9,
+        0,
+        radius * .92,
+      )
+      ..cubicTo(
+        radius * .34,
+        radius * .9,
+        radius * .72,
+        radius * .7,
+        radius * .76,
+        radius * .28,
+      )
+      ..cubicTo(
+        radius * .78,
+        -radius * .38,
+        radius * .58,
+        -radius * .8,
+        radius * .2,
+        -radius * .88,
+      )
+      ..close();
+  }
+
+  void _paintEngravedLabel(
+    Canvas canvas, {
+    required Offset padCenter,
+    required double radius,
+    required LayoutPad pad,
+  }) {
+    final labelPainter = TextPainter(
+      text: TextSpan(
+        text: pad.label,
+        style: TextStyle(
+          color: AppColors.white.withValues(alpha: .9),
+          fontSize: math.max(8, radius * (pad.label.length > 1 ? .45 : .54)),
+          fontWeight: FontWeight.w800,
+          height: 1,
+          shadows: const [
+            Shadow(
+              color: Color(0x88091D17),
+              offset: Offset(0, 1),
+              blurRadius: 2,
+            ),
+          ],
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    labelPainter.paint(
+      canvas,
+      padCenter - Offset(labelPainter.width / 2, labelPainter.height * .74),
+    );
+
+    final octavePainter = TextPainter(
+      text: TextSpan(
+        text: pad.octaveLabel,
+        style: TextStyle(
+          color: AppColors.white.withValues(alpha: .58),
+          fontSize: math.max(6, radius * .2),
+          fontWeight: FontWeight.w600,
+          letterSpacing: .5,
+        ),
+      ),
+      textAlign: TextAlign.center,
+      textDirection: TextDirection.ltr,
+    )..layout();
+    octavePainter.paint(
+      canvas,
+      padCenter.translate(-octavePainter.width / 2, radius * .22),
+    );
+  }
+
   @override
   bool shouldRepaint(covariant _DrumPainter oldDelegate) =>
       oldDelegate.pads != pads ||
@@ -496,5 +838,6 @@ class _DrumPainter extends CustomPainter {
       oldDelegate.lowPadScale != lowPadScale ||
       oldDelegate.midPadScale != midPadScale ||
       oldDelegate.highPadScale != highPadScale ||
-      oldDelegate.centerPadScale != centerPadScale;
+      oldDelegate.centerPadScale != centerPadScale ||
+      oldDelegate.viewMode != viewMode;
 }
