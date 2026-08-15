@@ -1,0 +1,312 @@
+import 'package:flutter/material.dart';
+
+import '../../../app/app_controller.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/widgets/app_card.dart';
+import '../../core/widgets/asset_placeholder.dart';
+import '../../core/widgets/responsive_content.dart';
+
+class ScoresScreen extends StatefulWidget {
+  const ScoresScreen({super.key, required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<ScoresScreen> createState() => _ScoresScreenState();
+}
+
+class _ScoresScreenState extends State<ScoresScreen> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  String _duration(Duration value) =>
+      '${value.inMinutes}:${(value.inSeconds % 60).toString().padLeft(2, '0')}';
+
+  @override
+  Widget build(BuildContext context) {
+    final scores = widget.controller.scores
+        .where((score) => score.title.contains(_query))
+        .toList();
+    return ResponsiveContent(
+      maxWidth: 820,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  '曲库',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+              ),
+              IconButton.filledTonal(
+                tooltip: '刷新曲库',
+                onPressed: widget.controller.refreshing
+                    ? null
+                    : () async {
+                        await widget.controller.refresh();
+                        if (!context.mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              widget.controller.connected
+                                  ? '曲库已从设备刷新'
+                                  : '界面预览模式下无需刷新',
+                            ),
+                          ),
+                        );
+                      },
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text('选择乐谱，开始一段专注练习', style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _searchController,
+            onChanged: (value) => setState(() => _query = value.trim()),
+            decoration: InputDecoration(
+              hintText: '本机筛选乐谱标题',
+              prefixIcon: const Icon(Icons.search),
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: '清空筛选',
+                      onPressed: () {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      },
+                      icon: const Icon(Icons.close),
+                    ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '仅筛选当前设备已返回的列表',
+            style: Theme.of(
+              context,
+            ).textTheme.bodyMedium?.copyWith(fontSize: 12),
+          ),
+          const SizedBox(height: 14),
+          if (scores.isEmpty)
+            const AppCard(
+              padding: EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+              child: Column(
+                children: [
+                  Icon(
+                    Icons.music_off_outlined,
+                    size: 36,
+                    color: AppColors.jadeSoft,
+                  ),
+                  SizedBox(height: 12),
+                  Text('没有匹配的乐谱'),
+                ],
+              ),
+            )
+          else
+            Expanded(
+              child: ListView.builder(
+                key: const Key('scoreList'),
+                itemCount: scores.length,
+                itemBuilder: (context, index) {
+                  final score = scores[index];
+                  return Padding(
+                    padding: EdgeInsets.only(
+                      bottom: index == scores.length - 1 ? 0 : 12,
+                    ),
+                    child: _ScoreTile(
+                      score: score,
+                      duration: _duration(score.duration),
+                      selected: score.id == widget.controller.selectedScore.id,
+                      sourceLabel: widget.controller.previewMode
+                          ? '界面示例乐谱'
+                          : '设备乐谱',
+                      onSelect: () => _showDetails(score),
+                      onPlay: () =>
+                          widget.controller.selectScore(score, play: true),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  void _showDetails(ScoreSummary score) {
+    showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      backgroundColor: AppColors.paperElevated,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 4, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                score.title,
+                style: Theme.of(context).textTheme.headlineMedium,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '${_duration(score.duration)} · ${score.noteCount} 个音符 · ${widget.controller.previewMode ? '界面示例' : '设备乐谱'}',
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                height: 64,
+                child: CustomPaint(
+                  painter: _TimelinePainter(noteCount: score.noteCount),
+                ),
+              ),
+              const SizedBox(height: 20),
+              FilledButton.icon(
+                onPressed: () {
+                  Navigator.pop(context);
+                  widget.controller.selectScore(score, play: true);
+                },
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('选择并开始练习'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _ScoreTile extends StatelessWidget {
+  const _ScoreTile({
+    required this.score,
+    required this.duration,
+    required this.selected,
+    required this.sourceLabel,
+    required this.onSelect,
+    required this.onPlay,
+  });
+
+  final ScoreSummary score;
+  final String duration;
+  final bool selected;
+  final String sourceLabel;
+  final VoidCallback onSelect;
+  final VoidCallback onPlay;
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      color: selected ? AppColors.jadeMist.withValues(alpha: .75) : null,
+      padding: const EdgeInsets.all(10),
+      child: InkWell(
+        onTap: onSelect,
+        borderRadius: BorderRadius.circular(12),
+        child: Row(
+          children: [
+            const SizedBox(
+              width: 70,
+              child: AssetPlaceholder(
+                type: AssetPlaceholderType.cover,
+                label: '封面',
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          score.title,
+                          style: Theme.of(context).textTheme.titleMedium,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (selected) ...[
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.check_circle,
+                          size: 17,
+                          color: AppColors.jade,
+                        ),
+                      ],
+                    ],
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '$duration · ${score.noteCount} 个音符',
+                    style: Theme.of(context).textTheme.bodyMedium,
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    sourceLabel,
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodyMedium?.copyWith(fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            IconButton.filledTonal(
+              tooltip: '选择并播放${score.title}',
+              onPressed: onPlay,
+              icon: const Icon(Icons.play_arrow_rounded),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TimelinePainter extends CustomPainter {
+  const _TimelinePainter({required this.noteCount});
+
+  final int noteCount;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = AppColors.outline
+      ..strokeWidth = 2;
+    canvas.drawLine(
+      Offset(0, size.height / 2),
+      Offset(size.width, size.height / 2),
+      line,
+    );
+    final marker = Paint()..color = AppColors.jade;
+    final count = (noteCount / 10).round().clamp(6, 14);
+    for (var i = 0; i < count; i++) {
+      final x = size.width * (i + .5) / count;
+      final height = 12.0 + (i % 3) * 7;
+      canvas.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(
+            center: Offset(x, size.height / 2),
+            width: 4,
+            height: height,
+          ),
+          const Radius.circular(2),
+        ),
+        marker,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _TimelinePainter oldDelegate) =>
+      oldDelegate.noteCount != noteCount;
+}

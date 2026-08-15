@@ -36,6 +36,9 @@ dependencies:
   cupertino_icons: ^1.0.8
   font_awesome_flutter: ^11.0.0
   tdesign_flutter: ^0.2.7
+  http: ^1.6.0
+  web_socket_channel: ^3.0.3
+  shared_preferences: ^2.5.5
 
 dev_dependencies:
   flutter_test:
