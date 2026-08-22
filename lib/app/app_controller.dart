@@ -12,6 +12,7 @@ import '../domain/models/score_summary.dart';
 import '../domain/repositories/drum_next_repository.dart';
 import '../domain/repositories/endpoint_preferences_repository.dart';
 import '../domain/repositories/realtime_repository.dart';
+import '../domain/services/local_network_availability.dart';
 import '../domain/services/playback_clock.dart';
 import '../domain/use_cases/validate_drum_layout.dart';
 import '../domain/use_cases/validate_projection_settings.dart';
@@ -26,6 +27,7 @@ class AppController extends ChangeNotifier {
     this._repository,
     this._realtimeRepository,
     this._endpointPreferences,
+    this._localNetworkAvailability,
   ]) : _scores = List.of(_demoScores),
        _selectedScore = _demoScores.first,
        _pads = _previewPads.map((pad) => pad.copyWith()).toList() {
@@ -222,6 +224,7 @@ class AppController extends ChangeNotifier {
   final DrumNextRepository? _repository;
   final RealtimeRepository? _realtimeRepository;
   final EndpointPreferencesRepository? _endpointPreferences;
+  final LocalNetworkAvailability? _localNetworkAvailability;
   StreamSubscription<RealtimeEvent>? _realtimeEventSubscription;
   StreamSubscription<RealtimeConnectionStatus>? _realtimeStatusSubscription;
   Timer? _playbackTicker;
@@ -348,7 +351,13 @@ class AppController extends ChangeNotifier {
     try {
       final endpoint = await preferences.readEndpoint();
       if (endpoint == null || endpoint.trim().isEmpty) return false;
-      return connect(endpoint);
+      _endpoint = _displayEndpoint(endpoint);
+      final networkAvailability = _localNetworkAvailability;
+      if (networkAvailability != null &&
+          !await networkAvailability.containsEndpointSegment(endpoint)) {
+        return false;
+      }
+      return await connect(endpoint);
     } catch (error, stackTrace) {
       debugPrint('Restore endpoint failed: $error\n$stackTrace');
       _lastError = '读取上次连接信息失败，请重新输入设备地址。';

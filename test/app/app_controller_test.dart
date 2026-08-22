@@ -10,6 +10,7 @@ import 'package:eidolux/domain/models/realtime_event.dart';
 import 'package:eidolux/domain/repositories/drum_next_repository.dart';
 import 'package:eidolux/domain/repositories/endpoint_preferences_repository.dart';
 import 'package:eidolux/domain/repositories/realtime_repository.dart';
+import 'package:eidolux/domain/services/local_network_availability.dart';
 import 'package:eidolux/domain/services/playback_clock.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +59,20 @@ void main() {
       expect(controller.connected, isTrue);
       expect(realtime.connectedEndpoint, 'http://192.168.1.129:8000');
       expect(preferences.savedEndpoint, 'http://192.168.1.129:8000');
+    });
+
+    test('启动时当前网络不含历史设备网段则不发起连接', () async {
+      final repository = _FakeRepository();
+      final preferences = _FakeEndpointPreferences('192.168.1.129');
+      final network = _FakeLocalNetworkAvailability(false);
+      final controller = AppController(repository, null, preferences, network);
+      addTearDown(controller.dispose);
+
+      expect(await controller.restoreSavedConnection(), isFalse);
+
+      expect(repository.initializeCalls, 0);
+      expect(controller.connecting, isFalse);
+      expect(controller.endpoint, 'http://192.168.1.129:8000');
     });
 
     test('实时播放事件更新控制器状态', () async {
@@ -257,6 +272,15 @@ class _FakeEndpointPreferences implements EndpointPreferencesRepository {
   }
 }
 
+class _FakeLocalNetworkAvailability implements LocalNetworkAvailability {
+  _FakeLocalNetworkAvailability(this.available);
+
+  final bool available;
+
+  @override
+  Future<bool> containsEndpointSegment(String endpoint) async => available;
+}
+
 class _FakeRealtimeRepository implements RealtimeRepository {
   final _events = StreamController<RealtimeEvent>.broadcast();
   final _statuses = StreamController<RealtimeConnectionStatus>.broadcast();
@@ -294,13 +318,17 @@ class _FakeRealtimeRepository implements RealtimeRepository {
 class _FakeRepository implements DrumNextRepository {
   Completer<PlaybackSnapshot>? _selection;
   ProjectionVisualSettings? savedVisuals;
+  int initializeCalls = 0;
 
   void completeScoreSelection(String scoreId) {
     _selection?.complete(_playback(scoreId));
   }
 
   @override
-  Future<AppSnapshot> initialize(String endpoint) async => _snapshot();
+  Future<AppSnapshot> initialize(String endpoint) async {
+    initializeCalls++;
+    return _snapshot();
+  }
 
   @override
   Future<AppSnapshot> refresh() async => _snapshot();

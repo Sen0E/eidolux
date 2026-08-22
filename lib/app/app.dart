@@ -7,6 +7,7 @@ import '../data/repositories/drum_next_repository_impl.dart';
 import '../data/repositories/endpoint_preferences_repository_impl.dart';
 import '../data/repositories/realtime_repository_impl.dart';
 import '../data/services/drum_next_api_service.dart';
+import '../data/services/local_network_availability_service.dart';
 import '../data/services/projection_socket_service.dart';
 import '../ui/core/theme/app_colors.dart';
 import '../ui/core/assets/app_assets.dart';
@@ -52,6 +53,7 @@ class _EidoluxAppState extends State<EidoluxApp> with WidgetsBindingObserver {
       repository,
       realtimeRepository,
       endpointPreferences,
+      LocalNetworkAvailabilityService(),
     );
     _showShell = widget.startInPreview;
     _bootstrapping = !widget.startInPreview && widget.autoConnect;

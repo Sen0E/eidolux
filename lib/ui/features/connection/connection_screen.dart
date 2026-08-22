@@ -23,13 +23,21 @@ class ConnectionScreen extends StatefulWidget {
 }
 
 class _ConnectionScreenState extends State<ConnectionScreen> {
-  final _endpointController = TextEditingController(
-    text: const String.fromEnvironment(
-      'DRUMNEXT_DEFAULT_BASE_URL',
-      defaultValue: '192.168.1.129:8000',
-    ),
-  );
+  late final TextEditingController _endpointController;
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _endpointController = TextEditingController(
+      text: widget.controller.endpoint.isNotEmpty
+          ? widget.controller.endpoint
+          : const String.fromEnvironment(
+              'DRUMNEXT_DEFAULT_BASE_URL',
+              defaultValue: '192.168.1.129:8000',
+            ),
+    );
+  }
 
   @override
   void dispose() {
